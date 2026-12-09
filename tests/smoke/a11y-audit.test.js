@@ -29,6 +29,10 @@ for (const bad of ['#2e7d32', '#e65100', '--faint: #aaa', '--accent: #6ea8dc', '
 }
 // Bouton nav actif en thème sombre : le texte doit rester lisible sur --surface
 // (la règle :root.dark nav button { color: var(--on-accent) } donnait 1.15:1)
+check(/\.session-types\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*1fr\)/s.test(css.replace(/\n/g, ' ')),
+  'sélecteur de session : grille 3 colonnes (6 boutons = 2 lignes de 3)');
+check(!/flex:\s*1\s+1\s+100%/.test(css),
+  'sélecteur de session : plus de bouton pleine largeur en mobile (garde les 3 colonnes)');
 check(/:root\.dark\s+nav\s+button\.active\s*\{[^}]*color:\s*var\(--accent\)/s.test(css),
   'thème sombre : nav button.active garde color: var(--accent) (contraste 7.5:1, pas --on-accent)');
 check(/:root\.dark\s+nav\s+button,/.test(css) && /:root\.dark\s+nav\s+button[\s\S]{0,200}?color:\s*var\(--on-accent\)/.test(css),
