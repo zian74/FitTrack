@@ -203,6 +203,11 @@ for (const t of tables) {
 // 3f. Timer/chrono boutons dynamiques : aria-label sur tous les .timer-btn rendus
 // Les timers (escalier, chaise) vivent dans les types cardio/strength.
 document.querySelector('nav button[data-view="session"]').click();
+// Icône du bouton Alimentation : image en couleur (l'emoji 🍽️ tombe en monochrome sur certaines plateformes)
+const nutritionIcon = document.querySelector('.session-type-btn[data-type="nutrition"] img.session-type-icon');
+check(!!nutritionIcon && nutritionIcon.getAttribute('src') === './assets/icon-nutrition.png'
+  && nutritionIcon.getAttribute('alt') === '',
+  'bouton Alimentation : icône image colorée assets/icon-nutrition.png (alt vide, texte à côté)');
 const timerBtns = new Set();
 const chronoBtns = new Set();
 for (const type of ['cardio', 'strength']) {
@@ -231,7 +236,7 @@ check(document.querySelectorAll('[role="status"], [aria-live]').length >= 2,
 
 // ============ 4. Service Worker : cache bumpé ============
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-check(/fittrack-v76/.test(sw), 'Service Worker : cache fittrack-v76 (illustration préhension test 9 retirée)');
+check(/fittrack-v77/.test(sw), 'Service Worker : cache fittrack-v77 (icône Alimentation en couleur)');
 
 summary('a11y-audit');
 exit(true);
