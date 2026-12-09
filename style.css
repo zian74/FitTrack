@@ -451,6 +451,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   border: 2px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--accent);
 }
 .session-type-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; }
+.session-type-icon { width: 1.2em; height: 1.2em; vertical-align: -0.25em; }
 @media (max-width: 640px) { .session-type-btn { padding: 10px 4px; font-size: .85em; } }
 
 .delete-session-btn { padding: 2px 5px; font-size: .8em; background: var(--bad-bg); color: var(--bad); border: none; border-radius: 5px; cursor: pointer; }
