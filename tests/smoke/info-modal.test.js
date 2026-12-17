@@ -48,6 +48,10 @@ const ruffierImg = byKey['ruffier'].querySelector('img.info-illustration');
 check(!!ruffierImg && (ruffierImg.getAttribute('alt') || '').length > 20
   && (ruffierImg.getAttribute('src') || '') === './assets/squat-bodyweight.gif',
   'ruffier (30 squats en 45 s) : illustration <img class="info-illustration"> du squat, alt descriptif + src assets/');
+const wallSitImg = byKey['wall_sit'].querySelector('img.info-illustration');
+check(!!wallSitImg && (wallSitImg.getAttribute('alt') || '').length > 20
+  && (wallSitImg.getAttribute('src') || '') === './assets/wall-sit.jpg',
+  'wall_sit (test 12 chaise murale) : image fournie <img class="info-illustration"> assets/wall-sit.jpg, alt descriptif');
 check(!byKey['grip'].querySelector('img.info-illustration'),
   'grip (préhension) : plus d’illustration dans la modale (retirée sur demande)');
 
