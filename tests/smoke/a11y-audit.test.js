@@ -59,21 +59,13 @@ check(!/#ifg-trends\s+th:first-child\s*\{[^}]*width:\s*\d+%/.test(css),
   'ifg-trends : colonne Dimension sans width fixe % (s\'adapte au contenu)');
 check(!/#ifg-trends\s+th:nth-child\(2\)[\s\S]{0,60}?width:\s*\d+%/.test(css),
   'ifg-trends : colonne Score moyen sans width fixe % (s\'adapte au contenu)');
-// history-table : table-layout auto, Date et Type s'adaptent à leur contenu (nowrap)
-check(/#history-table\s+table\s*\{\s*table-layout:\s*auto/.test(css),
-  'history-table : table-layout auto (colonnes = largeur du contenu)');
-check(/#history-table\s+th:first-child[\s\S]{0,100}?white-space:\s*nowrap/.test(css),
-  'history-table : colonne Date en nowrap (largeur exacte de la date)');
-check(/#history-table\s+th:nth-child\(2\)[\s\S]{0,100}?white-space:\s*nowrap/.test(css),
-  'history-table : colonne Type en nowrap (largeur du plus long libellé)');
-check(!/#history-table\s+th:first-child[\s\S]{0,100}?width:\s*110px/.test(css),
-  'history-table : colonne Date sans width fixe (s\'adapte au contenu)');
-check(!/#history-table\s+th:nth-child\(2\)[\s\S]{0,100}?width:\s*190px/.test(css),
-  'history-table : colonne Type sans width fixe (s\'adapte au contenu)');
-check(/#history-table\s+th:nth-child\(3\)[\s\S]{0,80}?width:\s*100%/.test(css),
-  'history-table : colonne Résultats en width:100% (prend tout l\'espace restant)');
-check(/#history-table\s+th:nth-child\(3\)[\s\S]{0,80}?min-width:\s*220px/.test(css),
-  'history-table : colonne Résultats min-width:220px (lisible sur mobile, pas écrasée)');
+// last3-table (tuile « Dernière session » de l'Historique) : table-layout auto, colonnes en nowrap
+check(/\.last3-table\s*\{\s*table-layout:\s*auto/.test(css),
+  'last3-table : table-layout auto (colonnes = largeur du contenu)');
+check(/\.last3-table\s+th:first-child[\s\S]{0,120}?white-space:\s*nowrap/.test(css),
+  'last3-table : colonne Test en nowrap (largeur exacte du libellé)');
+check(/\.last3-table\s+th\s*\{\s*white-space:\s*nowrap/.test(css),
+  'last3-table : en-têtes en nowrap (une seule ligne)');
 // reference-table : colonne Test sur 1 ligne (nowrap)
 check(/#reference-table\s+table\s*\{\s*table-layout:\s*auto/.test(css),
   'reference-table : table-layout auto (colonne Test s\'adapte au contenu)');
@@ -164,12 +156,11 @@ store.set('profile', { sex: 'H', birth: 1990, height: 180 });
 // Re-rendre les vues (les fonctions vivent dans le scope du script évalué)
 window.eval(`
   if (typeof renderLastSession === 'function') renderLastSession();
-  if (typeof renderHistoryTable === 'function') renderHistoryTable();
   if (typeof renderReferenceTable === 'function') renderReferenceTable();
 `);
 
 const tables = document.querySelectorAll('table');
-check(tables.length >= 3, `${tables.length} tableaux rendus (attendu ≥ 3)`);
+check(tables.length >= 2, `${tables.length} tableaux rendus (attendu ≥ 2 : Dernière session + Repères)`);
 for (const t of tables) {
   const cap = t.querySelector('caption');
   const wrap = t.closest('.table-wrap') || t.parentElement;

@@ -50,6 +50,15 @@ check(/\.field-error\s*\{/.test(css) && /color:\s*var\(--bad\)/.test(css),
 
 // --- 4. Champs de session : aria-invalid initial ---
 document.querySelector('nav button[data-view="session"]').click();
+// Aucune session par défaut : aucun champ rendu tant qu'on n'a pas commencé
+check(document.querySelectorAll('#session-fields input[data-test]').length === 0,
+  'aucune session par défaut : 0 champ rendu à l\'ouverture');
+check(!document.querySelector('.session-type-btn.active'),
+  'aucun bouton de type de session actif par défaut');
+// « Commencer une session de test » démarre sur la 1re session (Repos + mobilité)
+document.getElementById('start-session').click();
+check(document.querySelector('.session-type-btn[data-type="rest"]').classList.contains('active'),
+  'clic « Commencer une session de test » -> session "Repos + mobilité" active');
 const sessionInputs = document.querySelectorAll('#session-fields input[data-test]');
 check(sessionInputs.length > 0, `${sessionInputs.length} champs de session rendus`);
 for (const inp of sessionInputs) {

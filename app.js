@@ -1063,7 +1063,7 @@ function wrapParens(text) {
 
 // ---------- Questionnaire IPAQ court (évaluation de la sédentarité) ----------
 // 7 questions sur les 7 derniers jours. Q1/Q3/Q5 : jours + minutes (effort vigorous/modéré/marche).
-// Q2/Q4/Q6 : minutes de marche/transports. Q7 : minutes assis (jour de semaine).
+// Q2/Q4/Q6 : minutes de marche/transports. Q7 : heures assis (jour de semaine) — stocké en minutes.
 const IPAQ_QUESTIONS = [
   { id: 'vig_days', label: 'Q1 — Effort intense (course, vélo rapide, aérobic…) : combien de jours ?', unit: 'jours', min: 0, max: 7 },
   { id: 'vig_min', label: 'Q2 — Un jour type, combien de minutes d’effort intense ?', unit: 'min', min: 0, max: 720 },
@@ -1071,7 +1071,7 @@ const IPAQ_QUESTIONS = [
   { id: 'mod_min', label: 'Q4 — Un jour type, combien de minutes d’effort modéré ?', unit: 'min', min: 0, max: 720 },
   { id: 'walk_days', label: 'Q5 — Marche (au moins 10 min d’affilée : travail, loisirs, déplacements…) : combien de jours ?', unit: 'jours', min: 0, max: 7 },
   { id: 'walk_min', label: 'Q6 — Un jour type, combien de minutes de marche ?', unit: 'min', min: 0, max: 720 },
-  { id: 'sit_min', label: 'Q7 — Un jour de semaine habituel, combien de temps passé assis ?', unit: 'min', min: 0, max: 1440 },
+  { id: 'sit_min', label: 'Q7 — Un jour de semaine habituel, combien de temps passé assis ?', unit: 'h', min: 0, max: 24, step: 0.5 },
 ];
 
 // Score IPAQ court (protocole de cotation standard, Craig et al. 2003) :
@@ -1630,7 +1630,6 @@ $$('nav button').forEach(b => b.addEventListener('click', () => {
   $$('.view').forEach(v => v.classList.remove('active'));
   $('#view-' + b.dataset.view).classList.add('active');
   if (b.dataset.view === 'dashboard') renderDashboard();
-  if (b.dataset.view === 'session') renderLastSession();
   if (b.dataset.view === 'history') renderHistory();
   if (b.dataset.view === 'analysis') renderAnalysis();
   if (b.dataset.view === 'settings') { renderSettings(); renderRemindersForm(); }
@@ -1812,12 +1811,19 @@ function renderDashboard() {
     else if (stagnant && series.length >= 3) alerts.push(h('li', {}, '🟠 ', h('b', {}, t.name), ` : stable sur 2 sessions. Pensez à varier l'entraînement.`));
   }
   $('#alerts').replaceChildren(...(alerts.length ? alerts : [h('li', {}, 'Aucune alerte. 👍')]));
+
+  // Tuile « Évolution de l'indice » (avec le choix de la période, déplacé depuis l'onglet Analyse)
+  recordIFG();
+  const periodKey = (document.querySelector('input[name="ifg-period"]:checked') || {}).value || 'last';
+  $('#ifg-period-label').textContent = ifgPeriodDesc(periodKey);
+  renderIfgChart(ifgSeries());
 }
 
-// La carte « Dernière session » vit dans l'onglet Session de test
+// La tuile « Dernière session » vit dans l'onglet Historique
 function renderLastSession() {
   const sessions = getSessions();
   const compEl = $('#last-comparison');
+  if (!compEl) return;
   if (sessions.length === 0) { compEl.replaceChildren(h('p', {}, 'Aucune donnée.')); return; }
   const frDate = d => d.split('-').reverse().join('/');
   // regrouper les sessions par date (une colonne par date, sessions multiples fusionnées)
@@ -2040,7 +2046,17 @@ const COUNTDOWN_BEFORE_CHRONO = ['balance_open', 'balance_closed'];
 // Méthodes du test escalier : 1 = pouls à 1 min (3 min), 2 = marches en 60 s, 3 = 4 étages chronométrés
 const STAIR_METHODS = ['stair_pulse', 'stair_steps', 'stair_4floors'];
 
-let currentSessionType = 'rest';
+// Aucune session sélectionnée par défaut : on démarre via « Commencer une session de test »
+// ou au clic sur un bouton de type de session.
+let currentSessionType = null;
+// Ordre de déroulement d'une session de test complète (enchaînement après chaque enregistrement)
+const SESSION_ORDER = ['rest', 'strength', 'cardio', 'activity', 'sleep', 'nutrition'];
+
+function selectSessionType(type) {
+  $$('.session-type-btn').forEach(x => x.classList.toggle('active', x.dataset.type === type));
+  currentSessionType = type;
+  renderSessionFields();
+}
 
 // Bloc questionnaire IPAQ court : 7 champs, score MET-min/sem calculé en direct
 function renderIpaqBlock(block) {
@@ -2061,7 +2077,7 @@ function renderIpaqBlock(block) {
   const answers = {};
   IPAQ_QUESTIONS.forEach(q => {
     const inp = h('input', {
-      type: 'number', step: '1', min: String(q.min), max: String(q.max),
+      type: 'number', step: String(q.step || 1), min: String(q.min), max: String(q.max),
       dataset: { ipaq: q.id }, placeholder: q.unit, style: { width: '110px' }, 'aria-invalid': 'false',
     });
     const row = h('div', { class: 'field-row' },
@@ -2070,11 +2086,12 @@ function renderIpaqBlock(block) {
     qWrap.appendChild(row);
     inp.addEventListener('input', () => {
       const raw = inp.value.trim();
-      const num = raw === '' ? null : parseInt(raw, 10);
+      const num = raw === '' ? null : parseFloat(raw.replace(',', '.'));
       const invalid = raw !== '' && (isNaN(num) || num < q.min || num > q.max);
       inp.classList.toggle('invalid', invalid);
       setFieldError(inp, `err-ipaq-${q.id}`, invalid ? `Valeur hors bornes (minimum ${q.min}, maximum ${q.max} ${q.unit}).` : '');
-      answers[q.id] = invalid ? null : num;
+      // Q7 saisie en heures, stockée en minutes (l'unité du test « sit » reste le minute)
+      answers[q.id] = invalid ? null : (q.id === 'sit_min' ? Math.round(num * 60) : num);
       updateIpaqResult(answers);
       updateSaveState();
     });
@@ -2107,9 +2124,9 @@ function renderIpaqBlock(block) {
       h('span', { class: 'small' },
         ...wrapParens('Temps assis (jour de semaine)'),
         ' : ',
-        h('b', {}, `${a.sit_min} min`),
+        h('b', {}, `${sitH} h ${String(sitM).padStart(2, '0')}`),
         ' ',
-        ...wrapParens(`(${sitH} h ${String(sitM).padStart(2, '0')})`),
+        ...wrapParens(`(${a.sit_min} min)`),
         a.sit_min > 480 ? ' — au-delà de 8 h : pensez à vous lever régulièrement' : ''
       ),
       h('div', { class: 'small', style: { marginTop: '4px' } },
@@ -2343,10 +2360,16 @@ function renderNutritionBlock(block) {
 }
 
 function renderSessionFields() {
-  const type = currentSessionType;
-  const groups = SESSION_GROUPS[type];
   const container = $('#session-fields');
   container.replaceChildren();
+  if (!currentSessionType) {
+    container.appendChild(h('p', { class: 'small' },
+      'Cliquez sur « Commencer une session de test » ou choisissez un type de session ci-dessus.'));
+    updateSaveState();
+    return;
+  }
+  const type = currentSessionType;
+  const groups = SESSION_GROUPS[type];
   for (const g of groups) {
     const block = document.createElement('div');
     block.className = 'session-block';
@@ -3381,12 +3404,10 @@ function updateSaveState() {
   btn.title = (invalid || estim.invalid) ? 'Corrigez les valeurs hors bornes' : '';
 }
 
-$$('.session-type-btn').forEach(b => b.addEventListener('click', () => {
-  $$('.session-type-btn').forEach(x => x.classList.remove('active'));
-  b.classList.add('active');
-  currentSessionType = b.dataset.type;
-  renderSessionFields();
-}));
+$$('.session-type-btn').forEach(b => b.addEventListener('click', () => selectSessionType(b.dataset.type)));
+
+// « Commencer une session de test » : démarre le déroulement sur la 1re session (Repos + mobilité)
+$('#start-session').addEventListener('click', () => selectSessionType(SESSION_ORDER[0]));
 
 // Demi-Cooper (6 min) : le champ accepte 100–2500 m (×2 = 200–5000 m équiv. 12 min)
 // Le choix de durée est un groupe de radios name="cooper-duration" (12 / 6).
@@ -3528,6 +3549,10 @@ $('#save-session').addEventListener('click', () => {
   recordIFG(); // idem pour l'indice FitTrack Global
   renderIMC(); renderRiskSummary(); // poids saisi → IMC ; alcool N7 → facteurs de risque
   renderReferenceTable(); // VMA/VO2max peuvent avoir changé
+  // Enchaînement : passage automatique au type de session suivant (dernier → aucun)
+  const nextType = SESSION_ORDER[SESSION_ORDER.indexOf(currentSessionType) + 1] || null;
+  if (nextType) selectSessionType(nextType);
+  else { currentSessionType = null; $$('.session-type-btn').forEach(x => x.classList.remove('active')); renderSessionFields(); }
 });
 
 // ---------- Chronomètre ----------
@@ -4039,9 +4064,13 @@ function renderAnalysis() {
   renderIfgNutritionScatter();
 }
 
-// Changement de période de calcul de l'IFG (boutons radio) → re-rendu complet de l'onglet Analyse
+// Changement de période de calcul de l'IFG (boutons radio, sur le tableau de bord) →
+// re-rendu de la tuile « Évolution de l'indice » et de l'onglet Analyse si actif
 document.querySelectorAll('input[name="ifg-period"]').forEach(r =>
-  r.addEventListener('change', () => renderAnalysis()));
+  r.addEventListener('change', () => {
+    if ($('#view-dashboard').classList.contains('active')) renderDashboard();
+    if ($('#view-analysis').classList.contains('active')) renderAnalysis();
+  }));
 
 function renderIfgRadar(dims, missing = []) {
   const W = 320, H = 280, CX = W / 2, CY = H / 2 + 6, R = 100;
@@ -4406,7 +4435,7 @@ function renderHistory() {
     $('#chart').replaceChildren(h('p', { class: 'small', text: 'Enregistrez une session pour voir les graphiques.' }));
     $('#chart-stats').textContent = '';
   }
-  renderHistoryTable();
+  renderLastSession(); // tuile « Dernière session » (affichée dans l'onglet Historique)
 }
 
 $('#chart-metric').addEventListener('change', () => drawChart($('#chart-metric').value));
@@ -4531,44 +4560,6 @@ function drawScoreChart() {
 
 // Le badge « ⌚ montre » est désormais construit en nœuds DOM (voir badgeNodes)
 // pour la migration innerHTML → DOM. sessionSourceBadge (string) est supprimé.
-
-function renderHistoryTable() {
-  const sessions = getSessions().slice().reverse();
-  const el = $('#history-table');
-  if (!sessions.length) { el.replaceChildren(h('p', { class: 'small' }, 'Aucune mesure.')); return; }
-  const rows = [h('caption', { class: 'sr-only', text: 'Historique de toutes les mesures enregistrées' }),
-    h('tr', {}, h('th', { scope: 'col' }, 'Date'), h('th', { scope: 'col' }, 'Type'), h('th', { scope: 'col' }, 'Résultats'))];
-  for (const s of sessions) {
-    const results = Object.entries(s.values || {})
-      .filter(([, v]) => v != null && v !== '')
-      .map(([id, v]) => {
-        const t = byId(id) || { name: id, unit: '' };
-        return [
-          `${t.name} : `,
-          h('b', {}, String(v)),
-          ` ${t.unit} `,
-          h('button', {
-            class: 'edit-btn',
-            title: 'Corriger cette mesure',
-            'aria-label': `Corriger la mesure ${t.name} du ${s.date}`,
-            dataset: { editId: s.id || '', editDate: s.date, editTest: id },
-          }, '✏️'),
-        ];
-      });
-    // Aplatir et intercaler les séparateurs « · » entre les résultats
-    const resultsCell = [];
-    results.forEach((r, idx) => {
-      if (idx > 0) resultsCell.push(' · ');
-      resultsCell.push(...r);
-    });
-    rows.push(h('tr', {},
-      h('th', { scope: 'row' }, s.date),
-      h('td', {}, GROUP_LABELS[s.type] || s.type, badgeNodes(s)),
-      h('td', {}, resultsCell)
-    ));
-  }
-  el.replaceChildren(h('table', {}, ...nodes(...rows)));
-}
 
 // Construit les nœuds du badge « ⌚ montre » (données importées) pour une session
 function badgeNodes(s) {
