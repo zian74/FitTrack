@@ -182,29 +182,8 @@
       <div id="chart-stats" class="small"></div>
     </div>
     <div class="card">
-      <h2>Toutes les mesures</h2>
-      <div class="row">
-        <button id="export-csv">⬇️ Export CSV</button>
-        <button id="export-json">⬇️ Export JSON</button>
-        <button id="export-pdf">🖨️ Fiche de score PDF</button>
-        <button id="import-btn">⬆️ Importer un fichier</button>
-        <input type="file" id="import-file" accept=".json,.csv" class="hidden" aria-label="Fichier de sauvegarde FitTrack à importer (JSON ou CSV)">
-        <span id="import-msg" class="ok hidden" role="status" aria-live="polite"></span>
-      </div>
-      <p class="small">L'import fusionne le profil et les mesures du fichier (JSON ou CSV) avec vos données actuelles — utile pour restaurer après un plantage ou changer d'appareil.</p>
-      <div class="card" style="margin-top:12px;border:2px dashed var(--border);border-radius:10px;padding:16px" id="watch-drop-zone">
-        <h3 style="margin-top:0">⌚ Import montre connectée</h3>
-        <p class="small">Importez un export de votre montre (Garmin Connect, Polar, Fitbit, Apple Health…) : <b>.csv</b>, <b>.tcx</b>, <b>.gpx</b>.
-        Les données sont lues <b>100 % localement</b> — aucun envoi sur un serveur.</p>
-        <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
-          <button id="import-watch-btn">⌚ Importer un fichier montre</button>
-          <input type="file" id="import-watch-file" accept=".csv,.tcx,.gpx" class="hidden" aria-label="Fichier d'export de montre connectée à importer (CSV, TCX ou GPX)">
-          <span class="small" style="color:var(--text-muted)">ou glissez-déposez le fichier ici</span>
-        </div>
-        <p class="small" style="margin-bottom:0">Données reconnues : <b>FC de repos</b> (min de la journée), <b>durée de sommeil</b>, <b>pas</b>, <b>durée d'activité</b>, <b>calories</b>.
-        L'import fusionne avec vos données existantes (les valeurs importées remplacent celles de la même date).</p>
-      </div>
-      <div id="history-table" class="table-wrap"></div>
+      <h2>Dernière session</h2>
+      <div id="last-comparison" class="table-wrap"><p>Aucune donnée.</p></div>
     </div>
   </section>
 
@@ -295,6 +274,30 @@
       <p class="small hidden" id="reminders-note"></p>
       <span id="reminders-status" class="ok hidden" role="status" aria-live="polite"></span>
       <p class="small">Une notification est envoyée à l'heure choisie si des groupes de tests sont dus (jamais effectués ou à refaire). Fonctionne aussi quand l'app est fermée (Android/desktop).</p>
+    </div>
+    <div class="card">
+      <h2>Import / Export</h2>
+      <div class="row">
+        <button id="export-csv">⬇️ Export CSV</button>
+        <button id="export-json">⬇️ Export JSON</button>
+        <button id="export-pdf">🖨️ Fiche de score PDF</button>
+        <button id="import-btn">⬆️ Importer un fichier</button>
+        <input type="file" id="import-file" accept=".json,.csv" class="hidden" aria-label="Fichier de sauvegarde FitTrack à importer (JSON ou CSV)">
+        <span id="import-msg" class="ok hidden" role="status" aria-live="polite"></span>
+      </div>
+      <p class="small">L'import fusionne le profil et les mesures du fichier (JSON ou CSV) avec vos données actuelles — utile pour restaurer après un plantage ou changer d'appareil.</p>
+      <div class="card" style="margin-top:12px;border:2px dashed var(--border);border-radius:10px;padding:16px" id="watch-drop-zone">
+        <h3 style="margin-top:0">⌚ Import montre connectée</h3>
+        <p class="small">Importez un export de votre montre (Garmin Connect, Polar, Fitbit, Apple Health…) : <b>.csv</b>, <b>.tcx</b>, <b>.gpx</b>.
+        Les données sont lues <b>100 % localement</b> — aucun envoi sur un serveur.</p>
+        <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+          <button id="import-watch-btn">⌚ Importer un fichier montre</button>
+          <input type="file" id="import-watch-file" accept=".csv,.tcx,.gpx" class="hidden" aria-label="Fichier d'export de montre connectée à importer (CSV, TCX ou GPX)">
+          <span class="small" style="color:var(--text-muted)">ou glissez-déposez le fichier ici</span>
+        </div>
+        <p class="small" style="margin-bottom:0">Données reconnues : <b>FC de repos</b> (min de la journée), <b>durée de sommeil</b>, <b>pas</b>, <b>durée d'activité</b>, <b>calories</b>.
+        L'import fusionne avec vos données existantes (les valeurs importées remplacent celles de la même date).</p>
+      </div>
     </div>
     <div class="card">
       <h2>Sources scientifiques</h2>

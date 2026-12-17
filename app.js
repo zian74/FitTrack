@@ -1630,7 +1630,6 @@ $$('nav button').forEach(b => b.addEventListener('click', () => {
   $$('.view').forEach(v => v.classList.remove('active'));
   $('#view-' + b.dataset.view).classList.add('active');
   if (b.dataset.view === 'dashboard') renderDashboard();
-  if (b.dataset.view === 'session') renderLastSession();
   if (b.dataset.view === 'history') renderHistory();
   if (b.dataset.view === 'analysis') renderAnalysis();
   if (b.dataset.view === 'settings') { renderSettings(); renderRemindersForm(); }
@@ -4425,7 +4424,7 @@ function renderHistory() {
     $('#chart').replaceChildren(h('p', { class: 'small', text: 'Enregistrez une session pour voir les graphiques.' }));
     $('#chart-stats').textContent = '';
   }
-  renderHistoryTable();
+  renderLastSession(); // tuile « Dernière session » (affichée dans l'onglet Historique)
 }
 
 $('#chart-metric').addEventListener('change', () => drawChart($('#chart-metric').value));
@@ -4550,44 +4549,6 @@ function drawScoreChart() {
 
 // Le badge « ⌚ montre » est désormais construit en nœuds DOM (voir badgeNodes)
 // pour la migration innerHTML → DOM. sessionSourceBadge (string) est supprimé.
-
-function renderHistoryTable() {
-  const sessions = getSessions().slice().reverse();
-  const el = $('#history-table');
-  if (!sessions.length) { el.replaceChildren(h('p', { class: 'small' }, 'Aucune mesure.')); return; }
-  const rows = [h('caption', { class: 'sr-only', text: 'Historique de toutes les mesures enregistrées' }),
-    h('tr', {}, h('th', { scope: 'col' }, 'Date'), h('th', { scope: 'col' }, 'Type'), h('th', { scope: 'col' }, 'Résultats'))];
-  for (const s of sessions) {
-    const results = Object.entries(s.values || {})
-      .filter(([, v]) => v != null && v !== '')
-      .map(([id, v]) => {
-        const t = byId(id) || { name: id, unit: '' };
-        return [
-          `${t.name} : `,
-          h('b', {}, String(v)),
-          ` ${t.unit} `,
-          h('button', {
-            class: 'edit-btn',
-            title: 'Corriger cette mesure',
-            'aria-label': `Corriger la mesure ${t.name} du ${s.date}`,
-            dataset: { editId: s.id || '', editDate: s.date, editTest: id },
-          }, '✏️'),
-        ];
-      });
-    // Aplatir et intercaler les séparateurs « · » entre les résultats
-    const resultsCell = [];
-    results.forEach((r, idx) => {
-      if (idx > 0) resultsCell.push(' · ');
-      resultsCell.push(...r);
-    });
-    rows.push(h('tr', {},
-      h('th', { scope: 'row' }, s.date),
-      h('td', {}, GROUP_LABELS[s.type] || s.type, badgeNodes(s)),
-      h('td', {}, resultsCell)
-    ));
-  }
-  el.replaceChildren(h('table', {}, ...nodes(...rows)));
-}
 
 // Construit les nœuds du badge « ⌚ montre » (données importées) pour une session
 function badgeNodes(s) {

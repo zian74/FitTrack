@@ -333,15 +333,6 @@ tr:nth-child(even) td { background: var(--surface-alt); }
 #reference-table th:not(:first-child),
 #reference-table td:not(:first-child) { text-align: right; white-space: nowrap; padding-left: 16px; }
 
-/* Tableau « Toutes les mesures » (Historique) : Date et Type = largeur contenu, Résultats prend le reste */
-#history-table table { table-layout: auto; }
-#history-table th:first-child,
-#history-table td:first-child { white-space: nowrap; text-align: left; }  /* Date : largeur exacte de « 2025-01-10 » */
-#history-table th:nth-child(2),
-#history-table td:nth-child(2) { white-space: nowrap; text-align: left; }  /* Type : largeur exacte du plus long libellé */
-#history-table th:nth-child(3),
-#history-table td:nth-child(3) { width: 100%; min-width: 220px; }  /* Résultats : prend le reste, min 220px (lisible sur mobile) */
-
 /* Bouton crayon d'édition dans les tableaux */
 .edit-btn {
   background: none; border: none; cursor: pointer;
