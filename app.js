@@ -1694,7 +1694,7 @@ function scoreSeries() {
     .sort((a, b) => a.date < b.date ? -1 : 1);
 }
 
-// ---------- Indice FitTrack Global (IFG) ----------
+// ---------- Indice FitTrack (IFG) ----------
 // Score /100 par dimension à partir des mesures objectives, pondéré selon la littérature
 // (mortalité cardiovasculaire et toutes causes). Mêmes statuts/repères que l'app.
 const IFG_DIMENSIONS = [
@@ -1743,6 +1743,37 @@ function ifgSeries() {
   return store.get('ifgHistory', [])
     .filter(h => h.value != null)
     .sort((a, b) => a.date < b.date ? -1 : 1);
+}
+
+// Tuile « Dernier Indice FitTrack » (tableau de bord, sous « Score global") :
+// dernier IFG enregistré (indépendant de la période choisie), avec delta vs mesure précédente.
+function renderLastIFG() {
+  const el = $('#ifg-last-content');
+  if (!el) return;
+  const series = ifgSeries();
+  const last = series[series.length - 1];
+  if (!last) {
+    el.replaceChildren(h('p', {}, 'Aucun indice enregistré — complétez les 7 dimensions lors d’une session de test.'));
+    return;
+  }
+  const prev = series.length >= 2 ? series[series.length - 2].value : null;
+  const delta = prev != null ? last.value - prev : null;
+  const palier = ifgPalier(last.value);
+  const deltaBadge = delta == null ? null
+    : delta > 0 ? h('span', { class: 'badge good', text: `▲ +${delta} pts depuis la dernière mesure` })
+    : delta < 0 ? h('span', { class: 'badge low', text: `▼ ${delta} pts depuis la dernière mesure` })
+    : h('span', { class: 'badge mid', text: '= stable depuis la dernière mesure' });
+  el.replaceChildren(...nodes(
+    h('p', { style: { fontSize: '2em', fontWeight: '700', color: palier.color } },
+      String(last.value),
+      h('span', { style: { fontSize: '.6em' } }, ' /100'),
+      ' ',
+      h('span', { class: `badge ${last.value >= 80 ? 'good' : last.value >= 60 ? 'mid' : 'low'}`, text: palier.label }),
+      deltaBadge ? ' ' : null,
+      deltaBadge),
+    ifgBarNodes(last.value),
+    h('p', { class: 'small', text: `Dernière mesure du ${last.date.split('-').reverse().join('/')}` })
+  ));
 }
 
 // ---------- Dashboard ----------
@@ -1817,6 +1848,7 @@ function renderDashboard() {
   const periodKey = (document.querySelector('input[name="ifg-period"]:checked') || {}).value || 'last';
   $('#ifg-period-label').textContent = ifgPeriodDesc(periodKey);
   renderIfgChart(ifgSeries());
+  renderLastIFG(); // tuile « Dernier Indice FitTrack » sous « Score global »
 }
 
 // La tuile « Dernière session » vit dans l'onglet Historique
@@ -2789,7 +2821,7 @@ const STATIC_INFOS = {
     
   },
   __sleep__: {
-    name: 'Score de sommeil ↔ Indice FitTrack Global',
+    name: 'Score de sommeil ↔ Indice FitTrack',
     info: () =>
       h('ul', {},
       h('li', {},
@@ -2799,7 +2831,7 @@ const STATIC_INFOS = {
         ),
         ' (/100, axe horizontal) avec votre ',
         h('b', {},
-          'Indice FitTrack Global',
+          'Indice FitTrack',
         ),
         ' (IFG, axe vertical) à la même date.',
       ),
@@ -2914,7 +2946,7 @@ const STATIC_INFOS = {
     
   },
   __nutrition__: {
-    name: 'Score alimentaire ↔ Indice FitTrack Global',
+    name: 'Score alimentaire ↔ Indice FitTrack',
     info: () =>
       h('ul', {},
       h('li', {},
@@ -2924,7 +2956,7 @@ const STATIC_INFOS = {
         ),
         ' (/100, axe horizontal) avec votre ',
         h('b', {},
-          'Indice FitTrack Global',
+          'Indice FitTrack',
         ),
         ' (IFG, axe vertical) à la même date.',
       ),
@@ -3975,8 +4007,8 @@ function renderAnalysis() {
   if (result.score == null) {
     const done = result.dims.length, total = IFG_DIMENSIONS.length;
     $('#ifg-content').replaceChildren(...nodes(
-      h('p', { style: { fontSize: '1.4em', fontWeight: '700' } }, 'Indice FitTrack Global'),
-      h('p', {}, 'Complétez les tests pour connaître votre ', h('b', {}, 'Indice FitTrack Global'), ` (${done}/${total} dimensions connues).`),
+      h('p', { style: { fontSize: '1.4em', fontWeight: '700' } }, 'Indice FitTrack'),
+      h('p', {}, 'Complétez les tests pour connaître votre ', h('b', {}, 'Indice FitTrack'), ` (${done}/${total} dimensions connues).`),
       h('p', { class: 'small', text: 'L’indice n’est calculé que lorsque les 7 dimensions sont renseignées — voir la liste « à faire » ci-dessous.' })
     ));
     renderIfgRadar(result.dims, result.missing);
