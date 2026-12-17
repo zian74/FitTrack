@@ -29,8 +29,9 @@ check(byKey['__sleep__'].querySelector('span[style*="color"]')?.textContent.incl
 check(byKey['__nutrition__'].querySelectorAll('ul li ul li').length === 2
   && Array.from(byKey['__nutrition__'].querySelectorAll('ul li ul li')).some(li => li.textContent.includes('r proche de +1')),
   '__nutrition__ : sous-liste <ul> imbriquée rendue');
-check(byKey['stair_4floors'].querySelector('i')?.textContent.includes('Plus le temps est court'),
-  'stair_4floors : <i> conservé');
+check(byKey['ruffier']?.textContent.includes('(P1 + P2 + P3 − 200) / 10')
+  && byKey['dickson']?.textContent.includes('(P2 − 70) + 2 × (P3 − P1)'),
+  'ruffier/dickson : formules du protocole affichées dans la modale d’info');
 const plankImg = byKey['plank'].querySelector('img.info-illustration');
 check(!!plankImg && (plankImg.getAttribute('alt') || '').length > 20
   && (plankImg.getAttribute('src') || '') === './assets/plank-exercise.gif',
