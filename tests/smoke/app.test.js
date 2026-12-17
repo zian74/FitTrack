@@ -107,16 +107,17 @@ const strengthDim = window.__IFG_DIMENSIONS.find(d => d.key === 'strength');
 check(!!strengthDim && strengthDim.weight === 0.20 && strengthDim.tests.includes('pushups'),
   'IFG : dimension force 20 % inclut bien pushups (scoré via statusOf → SCORE_PTS)');
 
-// --- 11. Repères du test 12 (squat poids du corps — max en 1 min) appliqués au scoring IFG ---
-const chairT = window.__byId('chair');
-check(chairT.name.includes('Squat') && chairT.name.includes('1 min'),
-  `test 12 renommé : "${chairT.name}"`);
-check(window.__statusOf(chairT, 54, profH) === 'good' && window.__statusOf(chairT, 23, profH) === 'mid'
-  && window.__statusOf(chairT, 22, profH) === 'low',
-  'squat seuils H : 54=good · 23=mid · 22=low');
-check(window.__statusOf(chairT, 38, profF) === 'good' && window.__statusOf(chairT, 12, profF) === 'mid'
-  && window.__statusOf(chairT, 11, profF) === 'low',
-  'squat seuils F : 38=good · 12=mid · 11=low');
-check(strengthDim.tests.includes('chair'), 'IFG : dimension force 20 % inclut bien chair (squat)');
+// --- 11. Repères du test 12 (chaise murale — maintien chronométré) appliqués au scoring IFG ---
+const wallT = window.__byId('wall_sit');
+check(wallT && wallT.name.includes('Chaise murale'),
+  `test 12 remplacé par la chaise murale : "${wallT && wallT.name}"`);
+check(window.__statusOf(wallT, 60, profH) === 'good' && window.__statusOf(wallT, 30, profH) === 'mid'
+  && window.__statusOf(wallT, 29, profH) === 'low',
+  'chaise murale seuils H : 60=good · 30=mid · 29=low');
+check(window.__statusOf(wallT, 50, profF) === 'good' && window.__statusOf(wallT, 25, profF) === 'mid'
+  && window.__statusOf(wallT, 24, profF) === 'low',
+  'chaise murale seuils F : 50=good · 25=mid · 24=low');
+check(strengthDim.tests.includes('wall_sit'), 'IFG : dimension force 20 % inclut bien wall_sit (chaise murale)');
+check(!window.__byId('chair'), 'test 12 squat (chair) bien retiré des tests');
 
 exit(summary('app.test.js'));

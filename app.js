@@ -500,77 +500,27 @@ const TESTS = [
       ),
     )
      },
-  { id: 'chair', name: 'Squat poids du corps — max en 1 min', unit: 'rép.', group: 'strength',
-    hint: 'Pieds largeur hanches, 1 min chronométrée (bouton ⏳)', good: 54, mid: 23, max: 200, min: 0,
-    gender: { H: { good: 54, mid: 23 }, F: { good: 38, mid: 12 } },
+  { id: 'wall_sit', name: 'Chaise murale (wall sit) — maintien chronométré', unit: 's', group: 'strength',
+    hint: 'Dos contre le mur, cuisses parallèles au sol, temps de maintien chronométré (bouton ⏱)', good: 60, mid: 30, max: 300, min: 5,
+    gender: { H: { good: 60, mid: 30 }, F: { good: 50, mid: 25 } },
     info: () =>
-      h('div', {},
-      h('img', {
-        src: './assets/squat-bodyweight.gif',
-        alt: 'Illustration animée du squat poids du corps : pieds écartés de la largeur des hanches, hanches en arrière, cuisses parallèles au sol, puis remontée en poussant dans les talons',
-        class: 'info-illustration',
-        width: '310',
-        height: '520',
-        loading: 'lazy',
-      }),
       h('ul', {},
       h('li', {},
-        'Position : ',
-        h('b', {},
-          'pieds écartés de la largeur des hanches',
-        ),
-        ' (orteils légèrement vers l\'extérieur), dos droit, regard devant vous.',
+        'Position : dos plat contre un mur, pieds écartés de la largeur des hanches, à environ 50 cm du mur.',
       ),
         ' ',
       h('li', {},
-        h('b', {},
-          'Descendez',
-        ),
-        ' en poussant les hanches en arrière comme pour vous asseoir, jusqu\'à ce que les cuisses soient au moins parallèles au sol (talons au sol).',
+        "Descendez en glissant le dos le long du mur jusqu'à ce que les cuisses soient parallèles au sol (genoux à 90°).",
       ),
         ' ',
       h('li', {},
-        h('b', {},
-          'Remontez',
-        ),
-        ' en poussant dans les talons, jambes tendues en haut sans verrouiller les genoux.',
+        'Maintenez la position, immobile. Le bouton ',
+        h('b', {}, '⏱'),
+        " à côté du champ ouvre un chronomètre : démarrez-le en position, arrêtez-le quand vous lâchez, puis reportez le temps (en secondes) dans le champ.",
       ),
         ' ',
       h('li', {},
-        'Gardez le ',
-        h('b', {},
-          'dos droit',
-        ),
-        ' et le poids sur les talons ; ne laissez pas les genoux rentrer vers l\'intérieur.',
-      ),
-        ' ',
-      h('li', {},
-        'Le bouton ',
-        h('b', {},
-          '⏳',
-        ),
-        ' à côté du champ ouvre un ',
-        h('b', {},
-          'compte à rebours de 60 s',
-        ),
-        ' : enchaînez les squats dès le départ du chrono.',
-      ),
-        ' ',
-      h('li', {},
-        'Enchaînez ',
-        h('b', {},
-          'sans pause pendant 1 minute',
-        ),
-        '. Comptez uniquement les répétitions ',
-        h('b', {},
-          'techniquement correctes',
-        ),
-        ' (descente + remontée = 1) et reportez le total dans le champ.',
-      ),
-        ' ',
-      h('li', {},
-        'Respirez : inspirez en descendant, expirez en montant. Arrêtez en cas de douleur au genou ou au dos.',
-      ),
+        "Plus le maintien est long, meilleure est l'endurance musculaire des jambes. Arrêtez en cas de douleur au genou ou au dos.",
       ),
     )
      },
@@ -1625,7 +1575,7 @@ const IFG_DIMENSIONS = [
   { key: 'endurance', label: 'Endurance cardio', weight: 0.20, icon: '🏃',
     tests: ['stair_pulse', 'ruffier'] }, // Cooper exclu : entre via VMA/VO2max estimées uniquement
   { key: 'strength', label: 'Force musculaire', weight: 0.20, icon: '💪',
-    tests: ['grip', 'pushups', 'plank', 'chair'] },
+    tests: ['grip', 'pushups', 'plank', 'wall_sit'] },
   { key: 'balance', label: 'Équilibre & mobilité', weight: 0.15, icon: '⚖️',
     tests: ['balance_open', 'balance_closed', 'reach'] },
   { key: 'activity', label: "Habitudes d'activité", weight: 0.10, icon: '🏃',
@@ -1830,7 +1780,7 @@ function renderLastSession() {
 
   const bodyRows = [];
   for (const id of ids) {
-    const t = byId(id);
+    const t = byId(id) || { id, name: id, unit: '' }; // repli pour les anciens tests retirés (ex. squat « chair »)
     // valeur d'une colonne = celle de la session qui contient ce test (la plus récente si plusieurs)
     const valOf = c => {
       for (const s of c.sessions) if (s.values?.[id] != null && s.values[id] !== '') return s;
@@ -2021,7 +1971,7 @@ $('#edit-delete').addEventListener('click', async () => {
 });
 
 // ---------- Session ----------
-const chronoBtns = ['plank', 'balance_open', 'balance_closed'];
+const chronoBtns = ['plank', 'balance_open', 'balance_closed', 'wall_sit'];
 // Tests d'équilibre : le chrono démarre automatiquement après un compte à rebours de 3 s (bip sonore)
 const COUNTDOWN_BEFORE_CHRONO = ['balance_open', 'balance_closed'];
 // Méthodes du test escalier : 1 = pouls à 1 min (3 min), 2 = marches en 60 s, 3 = 4 étages chronométrés
@@ -2524,15 +2474,6 @@ function renderSessionFields() {
       row.className = 'field-row';
       const chronoBtn = chronoBtns.includes(t.id)
         ? h('button', { class: 'chrono-btn', dataset: { chronoTarget: t.id }, text: '⏱', title: 'Ouvrir le chronomètre', 'aria-label': `Ouvrir le chronomètre pour ${t.name}` }) : null;
-      // Timer compte à rebours 60 s : squat poids du corps (compter les répétitions en 1 min)
-      const chairTimerBtn = t.id === 'chair'
-        ? h('button', {
-            class: 'timer-btn',
-            dataset: { timerMs: '60000', timerLabel: 'Squat poids du corps — 1 min', timerCountdown: '1' },
-            title: 'Compte à rebours 60 s pour compter les répétitions (3 s de préparation avec bip, puis démarrage auto)',
-            'aria-label': 'Compte à rebours 60 s pour les squats poids du corps',
-            text: '⏳'
-          }) : null;
       // Timer compte à rebours 60 s : pompes sur les genoux (compter les répétitions en 1 min)
       const pushupsTimerBtn = t.id === 'pushups'
         ? h('button', {
@@ -2585,7 +2526,6 @@ function renderSessionFields() {
           id: inpId, 'aria-labelledby': lblId
         }),
         chronoBtn,
-        chairTimerBtn,
         pushupsTimerBtn,
         cooperEstim));
       block.appendChild(row); // ← le row DOIT être dans le DOM avant initCooperEstim
@@ -3131,9 +3071,9 @@ const STATIC_INFOS = {
         ' ',
       h('li', {},
         h('b', {},
-          'Force musculaire (préhension, pompes sur les genoux 1 min, squat 1 min, gainage)',
+          'Force musculaire (préhension, pompes sur les genoux 1 min, chaise murale, gainage)',
         ),
-        ' : repères issus des batteries de tests de forme fonctionnelle pour adultes (Rikli & Jones, « Senior Fitness Test », 1999, pour la souplesse ; protocoles communautaires usuels pour les autres, dont le squat 1 min).',
+        ' : repères issus des batteries de tests de forme fonctionnelle pour adultes (Rikli & Jones, « Senior Fitness Test », 1999, pour la souplesse ; protocoles communautaires usuels pour les autres, dont la chaise murale).',
       ),
         ' ',
       h('li', {},
@@ -3614,10 +3554,10 @@ $('#save-session').addEventListener('click', () => {
 let chronoTimer = null, chronoStart = 0, chronoElapsed = 0, chronoTargetId = null;
 
 // ---------- Timer compte à rebours générique ----------
-// Utilisé par les tests à durée fixe : squat 1 min et pompes sur les genoux 1 min (compter les répétitions),
+// Utilisé par les tests à durée fixe : pompes sur les genoux 1 min (compter les répétitions),
 // escalier 3 min (montées à 24/min), Cooper 12 min (ou 6 min demi-Cooper).
 // Le timer démarre/pause/reset manuellement, s'arrête seul à 00:00 avec un bip.
-// Certains tests (squat 1 min, pompes 1 min, escalier méthode 1) lancent un compte à rebours de 3 s
+// Certains tests (pompes 1 min, escalier méthode 1) lancent un compte à rebours de 3 s
 // avec bip sonore avant le démarrage automatique du timer.
 const DEFAULT_TIMER_MS = 30000; // durée par défaut du panneau timer
 // data-timer-countdown="1" sur le bouton ⏳ : compte à rebours 3 s + bip avant démarrage auto
@@ -3823,7 +3763,7 @@ function openTimer(durationMs, label, durationEditable = false, next = null, met
     timerRemaining = timerDuration;
     $('#timer-display').textContent = timerFmt(timerRemaining);
   }
-  // Compte à rebours de 3 s (bip) avant démarrage auto — squat/pompes 1 min, escalier méthode 1
+  // Compte à rebours de 3 s (bip) avant démarrage auto — pompes 1 min, escalier méthode 1
   if (countdown && !timerRunning) startTimerCountdown();
 }
 $('#timer-startstop').addEventListener('click', timerToggle);
@@ -3874,7 +3814,7 @@ document.addEventListener('click', e => {
   // data-timer-metronome="1" : active le métronome ; data-timer-metro-bpm : BPM du métronome (96 escalier, 40 Ruffier)
   const metronome = b.dataset.timerMetronome === '1';
   const metroBpmVal = parseInt(b.dataset.timerMetroBpm || '96', 10) || 96;
-  // data-timer-countdown="1" : compte à rebours 3 s + bip avant démarrage auto (squat/pompes 1 min, escalier, Ruffier)
+  // data-timer-countdown="1" : compte à rebours 3 s + bip avant démarrage auto (pompes 1 min, escalier, Ruffier)
   const countdown = b.dataset.timerCountdown === '1';
   openTimer(dur, b.dataset.timerLabel || 'Compte à rebours', editable, next, metronome, countdown, metroBpmVal);
 });
@@ -4094,7 +4034,7 @@ function renderAnalysis() {
     const tips = {
       cardio_rest: 'Priorisez la FC de repos et la tension artérielle : marchez 30 min/jour, limitez le sel, consultez si la tension reste élevée.',
       endurance: '2 séances de 20–30 min d\'endurance modérée par semaine (vélo, marche rapide, natation) font progresser vite.',
-      strength: '2 séances de renforcement par semaine : pompes sur les genoux (1 min), gainage et squat (1 min) suffisent à démarrer.',
+      strength: '2 séances de renforcement par semaine : pompes sur les genoux (1 min), gainage et chaise murale suffisent à démarrer.',
       balance: 'Travaillez l\'équilibre 5 min/jour (unipodal, yeux ouverts puis fermés) et la souplesse des jambes.',
       activity: 'Levez-vous toutes les heures et visez 150 min d\'activité modérée par semaine (marche comprise).',
       sleep: 'Visez 7–9 h de sommeil par nuit, avec des horaires réguliers — le sommeil régule l\'appétit et la récupération.',
