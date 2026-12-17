@@ -1811,12 +1811,19 @@ function renderDashboard() {
     else if (stagnant && series.length >= 3) alerts.push(h('li', {}, '🟠 ', h('b', {}, t.name), ` : stable sur 2 sessions. Pensez à varier l'entraînement.`));
   }
   $('#alerts').replaceChildren(...(alerts.length ? alerts : [h('li', {}, 'Aucune alerte. 👍')]));
+
+  // Tuile « Évolution de l'indice » (avec le choix de la période, déplacé depuis l'onglet Analyse)
+  recordIFG();
+  const periodKey = (document.querySelector('input[name="ifg-period"]:checked') || {}).value || 'last';
+  $('#ifg-period-label').textContent = ifgPeriodDesc(periodKey);
+  renderIfgChart(ifgSeries());
 }
 
-// La carte « Dernière session » vit dans l'onglet Session de test
+// La tuile « Dernière session » vit dans l'onglet Historique
 function renderLastSession() {
   const sessions = getSessions();
   const compEl = $('#last-comparison');
+  if (!compEl) return;
   if (sessions.length === 0) { compEl.replaceChildren(h('p', {}, 'Aucune donnée.')); return; }
   const frDate = d => d.split('-').reverse().join('/');
   // regrouper les sessions par date (une colonne par date, sessions multiples fusionnées)
@@ -4057,9 +4064,13 @@ function renderAnalysis() {
   renderIfgNutritionScatter();
 }
 
-// Changement de période de calcul de l'IFG (boutons radio) → re-rendu complet de l'onglet Analyse
+// Changement de période de calcul de l'IFG (boutons radio, sur le tableau de bord) →
+// re-rendu de la tuile « Évolution de l'indice » et de l'onglet Analyse si actif
 document.querySelectorAll('input[name="ifg-period"]').forEach(r =>
-  r.addEventListener('change', () => renderAnalysis()));
+  r.addEventListener('change', () => {
+    if ($('#view-dashboard').classList.contains('active')) renderDashboard();
+    if ($('#view-analysis').classList.contains('active')) renderAnalysis();
+  }));
 
 function renderIfgRadar(dims, missing = []) {
   const W = 320, H = 280, CX = W / 2, CY = H / 2 + 6, R = 100;

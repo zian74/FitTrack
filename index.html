@@ -50,6 +50,20 @@
         <ul id="alerts" class="list"><li>Aucune alerte.</li></ul>
       </div>
     </div>
+    <div class="card">
+      <h2>Évolution de l'indice</h2>
+      <div class="row ifg-period-group" role="radiogroup" aria-label="Période de calcul" title="Période prise en compte pour l'indice, les dimensions et les points forts">
+        <span class="ifg-period-title">Période :</span>
+        <label class="ifg-period-opt"><input type="radio" name="ifg-period" value="last" checked> Dernière session</label>
+        <label class="ifg-period-opt"><input type="radio" name="ifg-period" value="week"> 1 sem</label>
+        <label class="ifg-period-opt"><input type="radio" name="ifg-period" value="month"> 1 mois</label>
+        <label class="ifg-period-opt"><input type="radio" name="ifg-period" value="year"> 1 an</label>
+        <label class="ifg-period-opt"><input type="radio" name="ifg-period" value="all"> Toutes</label>
+      </div>
+      <p id="ifg-period-label" class="small"></p>
+      <div id="ifg-chart" role="img" aria-label="Graphique d'évolution de l'indice FitTrack global dans le temps"></div>
+      <div id="ifg-chart-stats" class="small"></div>
+    </div>
 
   </section>
 
@@ -112,25 +126,12 @@
       <span id="session-progress" class="small"></span>
       <span id="session-saved-msg" class="ok hidden" role="status" aria-live="polite">✅ Session enregistrée</span>
     </div>
-    <div class="card">
-      <h2>Dernière session</h2>
-      <div id="last-comparison" class="table-wrap"><p>Aucune donnée.</p></div>
-    </div>
   </section>
 
   <!-- ============ ANALYSE ============ -->
   <section id="view-analysis" class="view">
     <div class="card">
       <h2>Indice FitTrack Global</h2>
-      <div class="row ifg-period-group" role="radiogroup" aria-label="Période de calcul" title="Période prise en compte pour l'indice, les dimensions et les points forts">
-        <span class="ifg-period-title">Période :</span>
-        <label class="ifg-period-opt"><input type="radio" name="ifg-period" value="last" checked> Dernière session</label>
-        <label class="ifg-period-opt"><input type="radio" name="ifg-period" value="week"> 1 sem</label>
-        <label class="ifg-period-opt"><input type="radio" name="ifg-period" value="month"> 1 mois</label>
-        <label class="ifg-period-opt"><input type="radio" name="ifg-period" value="year"> 1 an</label>
-        <label class="ifg-period-opt"><input type="radio" name="ifg-period" value="all"> Toutes</label>
-      </div>
-      <p id="ifg-period-label" class="small"></p>
       <div id="ifg-content"><p>Enregistrez des sessions de test pour calculer votre indice.</p></div>
     </div>
     <div class="grid2">
@@ -144,11 +145,6 @@
         <ul id="ifg-strengths" class="list"></ul>
         <div id="ifg-advice" class="warning" style="display:none"></div>
       </div>
-    </div>
-    <div class="card">
-      <h2>Évolution de l'indice</h2>
-      <div id="ifg-chart" role="img" aria-label="Graphique d'évolution de l'indice FitTrack global dans le temps"></div>
-      <div id="ifg-chart-stats" class="small"></div>
     </div>
     <div class="grid2">
       <div class="card">
