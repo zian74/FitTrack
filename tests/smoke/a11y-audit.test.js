@@ -227,7 +227,7 @@ check(document.querySelectorAll('[role="status"], [aria-live]').length >= 2,
 
 // ============ 4. Service Worker : cache bumpé ============
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-check(/fittrack-v84/.test(sw), 'Service Worker : cache fittrack-v78 (bump après métronome 40 bpm Ruffier)');
+check(/fittrack-v85/.test(sw), 'Service Worker : cache fittrack-v78 (bump après textes Ruffier + gif)');
 
 summary('a11y-audit');
 exit(true);
