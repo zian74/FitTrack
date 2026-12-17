@@ -151,6 +151,7 @@ main { max-width: 900px; margin: 0 auto; padding: 16px; padding-bottom: max(16px
 }
 .card h2 { margin: 0 0 12px; color: var(--accent); font-size: 1.1em; }
 .card h2 .h2-action { float: right; font-size: .78em; padding: 4px 12px; margin-top: -3px; }  /* bouton en haut à droite du titre */
+.card-subtitle { margin: -8px 0 10px; color: var(--text-muted); }  /* sous-titre d'une tuile, sous le h2 */
 .card h3 { font-size: 1em; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
