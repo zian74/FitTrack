@@ -1,5 +1,5 @@
 /* Service worker FitTrack — network-first pour les fichiers de l'app, repli cache hors ligne */
-const CACHE = 'fittrack-v87';
+const CACHE = 'fittrack-v88';
 const ASSETS = [
   './',
   './index.html',
