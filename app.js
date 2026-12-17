@@ -1745,6 +1745,20 @@ function ifgSeries() {
     .sort((a, b) => a.date < b.date ? -1 : 1);
 }
 
+// Série IFG filtrée selon la période choisie (même fenêtre que valuesForPeriod : relative à aujourd'hui)
+function ifgSeriesPeriod(periodKey) {
+  const p = IFG_PERIODS[periodKey] || IFG_PERIODS.last;
+  const all = ifgSeries();
+  if (p.mode === 'last') return all.slice(-1);
+  if (p.days == null) return all;
+  const c = new Date(); c.setDate(c.getDate() - p.days);
+  const cutoff = c.toISOString().slice(0, 10);
+  return all.filter(h => h.date >= cutoff);
+}
+
+// Date courte JJ/MM/AA pour les axes et infobulles des graphiques
+const fmtDateCourt = d => d.split('-').map((p, i) => (i === 0 ? p.slice(2) : p)).reverse().join('/');
+
 // Tuile « Dernier Indice FitTrack » (tableau de bord, sous « Score global") :
 // dernier IFG enregistré (indépendant de la période choisie), avec delta vs mesure précédente.
 function renderLastIFG() {
@@ -1847,16 +1861,16 @@ function renderDashboard() {
   recordIFG();
   const periodKey = (document.querySelector('input[name="ifg-period"]:checked') || {}).value || 'last';
   $('#ifg-period-label').textContent = ifgPeriodDesc(periodKey);
-  renderIfgChart(ifgSeries());
+  renderIfgChart(ifgSeriesPeriod(periodKey)); // la courbe suit la période choisie
   renderLastIFG(); // tuile « Dernier Indice FitTrack » sous « Score global »
 }
 
-// La tuile « Dernière session » vit dans l'onglet Historique
+// La tuile « Dernière session » est affichée dans l'onglet Historique ET dans l'onglet Session de test
 function renderLastSession() {
   const sessions = getSessions();
-  const compEl = $('#last-comparison');
-  if (!compEl) return;
-  if (sessions.length === 0) { compEl.replaceChildren(h('p', {}, 'Aucune donnée.')); return; }
+  const targets = ['#last-comparison', '#last-comparison-session'].map(s => $(s)).filter(Boolean);
+  if (!targets.length) return;
+  if (sessions.length === 0) { targets.forEach(el => el.replaceChildren(h('p', {}, 'Aucune donnée.'))); return; }
   const frDate = d => d.split('-').reverse().join('/');
   // regrouper les sessions par date (une colonne par date, sessions multiples fusionnées)
   const byDate = [];
@@ -1953,9 +1967,11 @@ function renderLastSession() {
     ));
   }
 
-  compEl.replaceChildren(h('table', { class: 'last3-table' },
+  // Construit une table indépendante par conteneur (un nœud DOM n'a qu'un seul parent : deep clone)
+  const build = () => h('table', { class: 'last3-table' },
     h('caption', { class: 'sr-only', text: 'Comparaison des deux dernières dates de mesure' }),
-    thead, ...nodes(...bodyRows)));
+    thead, ...nodes(...bodyRows));
+  targets.forEach(el => el.replaceChildren(build().cloneNode(true)));
 }
 
 document.addEventListener('click', async e => {
@@ -4018,7 +4034,7 @@ function renderAnalysis() {
       )))
     );
     $('#ifg-advice').style.display = 'none';
-    renderIfgChart(ifgSeries());
+    renderIfgChart(ifgSeriesPeriod(periodKey));
     renderIfgTrends(profile);
     renderIfgScatter();
     renderIfgSleepScatter();
@@ -4173,7 +4189,7 @@ function renderIfgChart(series) {
   data.forEach(d => {
     svg += `<circle cx="${X(new Date(d.date).getTime())}" cy="${Y(d.value)}" r="4" fill="var(--accent)"/>`;
     if (data.length <= 8 || d === data[0] || d === data[data.length - 1])
-      svg += `<text x="${X(new Date(d.date).getTime())}" y="${H - PAD + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${d.date.slice(5)}</text>`;
+      svg += `<text x="${X(new Date(d.date).getTime())}" y="${H - PAD + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${fmtDateCourt(d.date)}</text>`;
   });
   svg += '</svg>';
   $('#ifg-chart').replaceChildren();
@@ -4285,7 +4301,7 @@ function renderIfgScatter() {
   svg += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--muted)">IPAQ (MET-min/sem)</text>`;
   svg += `<text x="12" y="${H / 2}" text-anchor="middle" font-size="11" fill="var(--muted)" transform="rotate(-90 12 ${H / 2})">IFG /100</text>`;
   points.forEach(p => {
-    svg += `<circle cx="${X(p.ipaq)}" cy="${Y(p.ifg)}" r="5" fill="var(--accent)"><title>${p.date.split('-').reverse().join('/')} : IPAQ ${p.ipaq} · IFG ${p.ifg}</title></circle>`;
+    svg += `<circle cx="${X(p.ipaq)}" cy="${Y(p.ifg)}" r="5" fill="var(--accent)"><title>${fmtDateCourt(p.date)} : IPAQ ${p.ipaq} · IFG ${p.ifg}</title></circle>`;
   });
   svg += '</svg>';
   // Corrélation de Pearson
@@ -4381,7 +4397,7 @@ function renderIfgSleepScatter() {
   svg += `<text x="12" y="${H / 2}" text-anchor="middle" font-size="11" fill="var(--muted)" transform="rotate(-90 12 ${H / 2})">IFG /100</text>`;
   points.forEach(p => {
     const durTxt = p.sleepHours != null ? ` · ${String(p.sleepHours).replace('.', ',')} h` : '';
-    svg += `<circle cx="${X(p.sleep)}" cy="${Y(p.ifg)}" r="5" fill="#7c5cbf"><title>${p.date.split('-').reverse().join('/')} : sommeil ${p.sleep}/100${durTxt} · IFG ${p.ifg}</title></circle>`;
+    svg += `<circle cx="${X(p.sleep)}" cy="${Y(p.ifg)}" r="5" fill="#7c5cbf"><title>${fmtDateCourt(p.date)} : sommeil ${p.sleep}/100${durTxt} · IFG ${p.ifg}</title></circle>`;
   });
   svg += '</svg>';
   const corrP = r != null
@@ -4439,7 +4455,7 @@ function renderIfgNutritionScatter() {
   svg += `<text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--muted)">Score alimentaire /100</text>`;
   svg += `<text x="12" y="${H / 2}" text-anchor="middle" font-size="11" fill="var(--muted)" transform="rotate(-90 12 ${H / 2})">IFG /100</text>`;
   points.forEach(p => {
-    svg += `<circle cx="${X(p.nutrition)}" cy="${Y(p.ifg)}" r="5" fill="#2e8b57"><title>${p.date.split('-').reverse().join('/')} : alimentation ${p.nutrition}/100 · IFG ${p.ifg}</title></circle>`;
+    svg += `<circle cx="${X(p.nutrition)}" cy="${Y(p.ifg)}" r="5" fill="#2e8b57"><title>${fmtDateCourt(p.date)} : alimentation ${p.nutrition}/100 · IFG ${p.ifg}</title></circle>`;
   });
   svg += '</svg>';
   const corrP = r != null
@@ -4517,7 +4533,7 @@ function drawChart(testId) {
   // labels date
   data.forEach((d, i) => {
     if (data.length <= 8 || i === 0 || i === data.length - 1)
-      svg += `<text x="${X(new Date(d.date).getTime())}" y="${H - PAD + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${d.date.slice(5)}</text>`;
+      svg += `<text x="${X(new Date(d.date).getTime())}" y="${H - PAD + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${fmtDateCourt(d.date)}</text>`;
   });
   svg += '</svg>';
   $('#chart').replaceChildren();
@@ -4569,7 +4585,7 @@ function drawScoreChart() {
   // labels date
   data.forEach((d, i) => {
     if (data.length <= 8 || i === 0 || i === data.length - 1)
-      svg += `<text x="${X(new Date(d.date).getTime())}" y="${H - PAD + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${d.date.slice(5)}</text>`;
+      svg += `<text x="${X(new Date(d.date).getTime())}" y="${H - PAD + 16}" text-anchor="middle" font-size="10" fill="var(--muted)">${fmtDateCourt(d.date)}</text>`;
   });
   svg += '</svg>';
   $('#chart').replaceChildren();
