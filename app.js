@@ -3455,7 +3455,10 @@ function updateSaveState() {
 $$('.session-type-btn').forEach(b => b.addEventListener('click', () => selectSessionType(b.dataset.type)));
 
 // « Commencer une session de test » : démarre le déroulement sur la 1re session (Repos + mobilité)
-$('#start-session').addEventListener('click', () => selectSessionType(SESSION_ORDER[0]));
+// Vrai si la session en cours a été démarrée via « Commencer une session de test »
+// (→ après l'enregistrement de la dernière session « Alimentation », on bascule sur l'onglet Analyse)
+let flowFromStartBtn = false;
+$('#start-session').addEventListener('click', () => { flowFromStartBtn = true; selectSessionType(SESSION_ORDER[0]); });
 
 // Demi-Cooper (6 min) : le champ accepte 100–2500 m (×2 = 200–5000 m équiv. 12 min)
 // Le choix de durée est un groupe de radios name="cooper-duration" (12 / 6).
@@ -3600,7 +3603,11 @@ $('#save-session').addEventListener('click', () => {
   // Enchaînement : passage automatique au type de session suivant (dernier → aucun)
   const nextType = SESSION_ORDER[SESSION_ORDER.indexOf(currentSessionType) + 1] || null;
   if (nextType) selectSessionType(nextType);
-  else { currentSessionType = null; $$('.session-type-btn').forEach(x => x.classList.remove('active')); renderSessionFields(); }
+  else {
+    currentSessionType = null; $$('.session-type-btn').forEach(x => x.classList.remove('active')); renderSessionFields();
+    // Session démarrée via « Commencer une session de test » et terminée (Alimentation) → onglet Analyse
+    if (flowFromStartBtn) { flowFromStartBtn = false; showView('analysis'); }
+  }
 });
 
 // ---------- Chronomètre ----------
