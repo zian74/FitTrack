@@ -2040,7 +2040,17 @@ const COUNTDOWN_BEFORE_CHRONO = ['balance_open', 'balance_closed'];
 // Méthodes du test escalier : 1 = pouls à 1 min (3 min), 2 = marches en 60 s, 3 = 4 étages chronométrés
 const STAIR_METHODS = ['stair_pulse', 'stair_steps', 'stair_4floors'];
 
-let currentSessionType = 'rest';
+// Aucune session sélectionnée par défaut : on démarre via « Commencer une session de test »
+// ou au clic sur un bouton de type de session.
+let currentSessionType = null;
+// Ordre de déroulement d'une session de test complète (enchaînement après chaque enregistrement)
+const SESSION_ORDER = ['rest', 'strength', 'cardio', 'activity', 'sleep', 'nutrition'];
+
+function selectSessionType(type) {
+  $$('.session-type-btn').forEach(x => x.classList.toggle('active', x.dataset.type === type));
+  currentSessionType = type;
+  renderSessionFields();
+}
 
 // Bloc questionnaire IPAQ court : 7 champs, score MET-min/sem calculé en direct
 function renderIpaqBlock(block) {
@@ -2343,10 +2353,16 @@ function renderNutritionBlock(block) {
 }
 
 function renderSessionFields() {
-  const type = currentSessionType;
-  const groups = SESSION_GROUPS[type];
   const container = $('#session-fields');
   container.replaceChildren();
+  if (!currentSessionType) {
+    container.appendChild(h('p', { class: 'small' },
+      'Cliquez sur « Commencer une session de test » ou choisissez un type de session ci-dessus.'));
+    updateSaveState();
+    return;
+  }
+  const type = currentSessionType;
+  const groups = SESSION_GROUPS[type];
   for (const g of groups) {
     const block = document.createElement('div');
     block.className = 'session-block';
@@ -3381,12 +3397,10 @@ function updateSaveState() {
   btn.title = (invalid || estim.invalid) ? 'Corrigez les valeurs hors bornes' : '';
 }
 
-$$('.session-type-btn').forEach(b => b.addEventListener('click', () => {
-  $$('.session-type-btn').forEach(x => x.classList.remove('active'));
-  b.classList.add('active');
-  currentSessionType = b.dataset.type;
-  renderSessionFields();
-}));
+$$('.session-type-btn').forEach(b => b.addEventListener('click', () => selectSessionType(b.dataset.type)));
+
+// « Commencer une session de test » : démarre le déroulement sur la 1re session (Repos + mobilité)
+$('#start-session').addEventListener('click', () => selectSessionType(SESSION_ORDER[0]));
 
 // Demi-Cooper (6 min) : le champ accepte 100–2500 m (×2 = 200–5000 m équiv. 12 min)
 // Le choix de durée est un groupe de radios name="cooper-duration" (12 / 6).
@@ -3528,6 +3542,10 @@ $('#save-session').addEventListener('click', () => {
   recordIFG(); // idem pour l'indice FitTrack Global
   renderIMC(); renderRiskSummary(); // poids saisi → IMC ; alcool N7 → facteurs de risque
   renderReferenceTable(); // VMA/VO2max peuvent avoir changé
+  // Enchaînement : passage automatique au type de session suivant (dernier → aucun)
+  const nextType = SESSION_ORDER[SESSION_ORDER.indexOf(currentSessionType) + 1] || null;
+  if (nextType) selectSessionType(nextType);
+  else { currentSessionType = null; $$('.session-type-btn').forEach(x => x.classList.remove('active')); renderSessionFields(); }
 });
 
 // ---------- Chronomètre ----------

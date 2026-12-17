@@ -54,6 +54,8 @@ check(!byKey['grip'].querySelector('img.info-illustration'),
 const body = document.getElementById('info-modal-body');
 const title = document.getElementById('info-modal-title');
 const modal = document.getElementById('info-modal');
+// Les 3 boutons dynamiques viennent des champs de la session : on démarre une session (rest)
+document.querySelector('.session-type-btn[data-type="rest"]')?.click();
 const btns = Array.from(document.querySelectorAll('.info-btn'));
 check(btns.length === 10, `${btns.length} boutons .info-btn rendus (7 statiques + 3 tests)`);
 
