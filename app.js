@@ -504,6 +504,15 @@ const TESTS = [
     hint: 'Dos contre le mur, cuisses parallèles au sol, temps de maintien chronométré (bouton ⏱)', good: 60, mid: 30, max: 300, min: 5,
     gender: { H: { good: 60, mid: 30 }, F: { good: 50, mid: 25 } },
     info: () =>
+      h('div', {},
+      h('img', {
+        src: './assets/wall-sit.jpg',
+        alt: 'Illustration de la chaise murale (wall sit) : personne en tenue de sport maintenue en position assise, mains sur les hanches, cuisses parallèles au sol et genoux pliés à 90°',
+        class: 'info-illustration',
+        width: '391',
+        height: '545',
+        loading: 'lazy',
+      }),
       h('ul', {},
       h('li', {},
         'Position : dos plat contre un mur, pieds écartés de la largeur des hanches, à environ 50 cm du mur.',
@@ -521,6 +530,7 @@ const TESTS = [
         ' ',
       h('li', {},
         "Plus le maintien est long, meilleure est l'endurance musculaire des jambes. Arrêtez en cas de douleur au genou ou au dos.",
+      ),
       ),
     )
      },

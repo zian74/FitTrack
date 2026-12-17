@@ -1,5 +1,5 @@
 /* Service worker FitTrack — network-first pour les fichiers de l'app, repli cache hors ligne */
-const CACHE = 'fittrack-v88';
+const CACHE = 'fittrack-v89';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const ASSETS = [
   './assets/knee-push-up.gif',
   './assets/stair-step-up.gif',
   './assets/squat-bodyweight.gif',
+  './assets/wall-sit.jpg',
   './assets/icon-nutrition.png',
 ];
 
