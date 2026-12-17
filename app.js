@@ -1830,10 +1830,6 @@ function renderLastSession() {
       } else if (id === 'nutrition_score') {
         const lv = nutritionLevel(v);
         badge = h('span', { class: `badge ${lv.key}` }, lv.short);
-      } else if (id === 'ruffier' || id === 'dickson') {
-        // Badge de statut selon les repères applicables (IR ≤ 5 bon / ≤ 10 moyen ; ID ≤ 4 / ≤ 6)
-        const st = statusOf(t, v, getProfile());
-        badge = st ? h('span', { class: `badge ${st}` }, STATUS_LABEL[st]) : null;
       }
       return h('td', { class: 'num' },
         String(v),
