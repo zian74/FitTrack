@@ -676,138 +676,51 @@ const TESTS = [
       ),
     )
      },
-  { id: 'stair_steps', name: 'Test escalier — marches en 60 s (méthode 2)', unit: 'marches', group: 'cardio',
-    hint: 'Comptez les marches gravis en 60 secondes', good: 80, mid: 60, max: 200, min: 5,
+  { id: 'ruffier', name: 'Test de Ruffier-Dickson — indice de Ruffier (30 squats en 45 s)', unit: 'IR', group: 'cardio', rev: true,
+    hint: 'IR = (P1 + P2 + P3 − 200) / 10 — calculé automatiquement depuis les 3 pouls',
+    good: 5, mid: 10, max: 30, min: -20,
     info: () =>
       h('ul', {},
       h('li', {},
-        h('b', {},
-          'Méthode 2',
-        ),
-        ' — ',
-        h('b', {},
-          'Nombre de marches en 60 s',
-        ),
-        ' : capacité fonctionnelle brute.',
+        h('b', {}, 'Préparation'),
+        ' : repos 2–5 min au calme. Mesurez ', h('b', {}, 'P1'), ' = pouls au repos (15 s × 4 = BPM).',
       ),
-        ' ',
       h('li', {},
-        'Échauffez-vous 5 min (marche sur place, montées lentes) avant de commencer.',
+        h('b', {}, 'Effort'),
+        ' : 30 squats complets en 45 s (pieds à la largeur des épaules, bras tendus, cuisses à l\'horizontale, dos droit, talons au sol). Le bouton ⏳ lance un compte à rebours de 45 s.',
       ),
-        ' ',
       h('li', {},
-        'Placez-vous au bas d\'un escalier. Le bouton ',
-        h('b', {},
-          '⏳',
-        ),
-        ' ouvre un ',
-        h('b', {},
-          'compte à rebours de 60 s',
-        ),
-        ' : montez les marches ',
-        h('b', {},
-          'aussi vite que possible',
-        ),
-        ' (une marche à la fois, en sécurité).',
+        h('b', {}, 'Mesures post-effort'),
+        ' : ', h('b', {}, 'P2'), ' = pouls immédiatement après les squats (15 s × 4) · ', h('b', {}, 'P3'), ' = pouls à 1 min après la fin de l\'effort (15 s × 4).',
       ),
-        ' ',
       h('li', {},
-        'À la fin des 60 s, ',
-        h('b', {},
-          'comptez le nombre total de marches gravis',
-        ),
-        ' et reportez-le dans le champ.',
+        h('b', {}, 'Formules'),
+        ' : IR = (P1 + P2 + P3 − 200) / 10 · ID = [(P2 − 70) + 2 × (P3 − P1)] / 10.',
       ),
-        ' ',
       h('li', {},
-        'Interprétation : ',
-        h('b', {},
-          '≥ 80',
-        ),
-        ' bonne à très bonne endurance · ',
-        h('b', {},
-          '60–79',
-        ),
-        ' condition moyenne, marge d\'amélioration · ',
-        h('b', {},
-          '40–59',
-        ),
-        ' capacité cardiorespiratoire faible à modérée · ',
-        h('b', {},
-          '< 40',
-        ),
-        ' capacité fonctionnelle basse.',
+        h('b', {}, 'Interprétation IR'),
+        ' : < 0 très bonne adaptation · 0–5 bonne · 5–10 moyenne · 10–15 insuffisante · ≥ 15 mauvaise.',
       ),
-        ' ',
       h('li', {},
         'Arrêtez en cas de douleur thoracique, vertiges ou essoufflement excessif.',
       ),
     )
      },
-  { id: 'stair_4floors', name: 'Test escalier — 4 étages chronométrés (méthode 3)', unit: 's', group: 'cardio', rev: true,
-    hint: 'Chronométrez le temps pour monter 4 étages', good: 45, mid: 60, max: 300, min: 5,
+  { id: 'dickson', name: 'Test de Ruffier-Dickson — indice de Dickson (récupération cardiaque)', unit: 'ID', group: 'cardio', rev: true,
+    hint: 'ID = [(P2 − 70) + 2 × (P3 − P1)] / 10 — calculé automatiquement depuis les 3 pouls',
+    good: 4, mid: 6, max: 20, min: -20,
     info: () =>
       h('ul', {},
       h('li', {},
-        h('b', {},
-          'Méthode 3',
-        ),
-        ' — ',
-        h('b', {},
-          'Temps pour monter 4 étages',
-        ),
-        ' : capacité d\'effort fonctionnel.',
+        'Même protocole que l\'indice de Ruffier (30 squats en 45 s, pouls P1/P2/P3).',
       ),
-        ' ',
       h('li', {},
-        'Échauffez-vous 5 min (marche sur place, montées lentes) avant de commencer.',
+        h('b', {}, 'Formule'),
+        ' : ID = [(P2 − 70) + 2 × (P3 − P1)] / 10.',
       ),
-        ' ',
       h('li', {},
-        'Placez-vous au bas de l\'escalier (étage 0). Le bouton ',
-        h('b', {},
-          '⏱',
-        ),
-        ' ouvre un ',
-        h('b', {},
-          'chronomètre',
-        ),
-        ' : démarrez-le en partant, montez ',
-        h('b', {},
-          '4 étages complets',
-        ),
-        ' à allure soutenue mais sécurisée, arrêtez le chrono en haut.',
-      ),
-        ' ',
-      h('li', {},
-        'Reportez le temps affiché (en secondes) dans le champ. ',
-        h('i', {},
-          'Plus le temps est court, meilleur est le niveau.',
-        ),
-      ),
-        ' ',
-      h('li', {},
-        'Interprétation : ',
-        h('b', {},
-          '< 45 s',
-        ),
-        ' très bon niveau de capacité d\'effort · ',
-        h('b', {},
-          '45–60 s',
-        ),
-        ' bon niveau fonctionnel (si aucun symptôme anormal) · ',
-        h('b', {},
-          '60–90 s',
-        ),
-        ' niveau moyen · ',
-        h('b', {},
-          '> 90 s',
-        ),
-        ' mauvais.',
-      ),
-        ' ',
-      h('li', {},
-        'Arrêtez en cas de douleur thoracique, vertiges ou essoufflement excessif.',
+        h('b', {}, 'Interprétation ID'),
+        ' (récupération cardiaque) : < 0 excellent · 0–2 très bon · 2–4 bon · 4–6 moyen · 6–8 faible · 8–10 très faible · > 10 mauvaise.',
       ),
     )
      },
@@ -1531,11 +1444,10 @@ function latestEnduranceEstimate(lv) {
   return { id: cands[0].id, value: cands[0].value };
 }
 
-// Indicateur escalier retenu parmi les 3 méthodes (priorité : pouls > marches > 4 étages)
+// Indicateur cardio retenu (priorité : escalier pouls à 1 min > indice de Ruffier)
 function stairIndicator(lv) {
   if (lv.stair_pulse?.value != null) return { id: 'stair_pulse', value: lv.stair_pulse.value };
-  if (lv.stair_steps?.value != null) return { id: 'stair_steps', value: lv.stair_steps.value };
-  if (lv.stair_4floors?.value != null) return { id: 'stair_4floors', value: lv.stair_4floors.value };
+  if (lv.ruffier?.value != null) return { id: 'ruffier', value: lv.ruffier.value };
   return null;
 }
 
@@ -1701,7 +1613,7 @@ const IFG_DIMENSIONS = [
   { key: 'cardio_rest', label: 'Cardio au repos & métabolisme', weight: 0.20, icon: '🪀',
     tests: ['fc', 'pa_sys', 'pa_dia', 'waist'] },
   { key: 'endurance', label: 'Endurance cardio', weight: 0.20, icon: '🏃',
-    tests: ['stair_pulse', 'stair_steps', 'stair_4floors'] }, // Cooper exclu : entre via VMA/VO2max estimées uniquement
+    tests: ['stair_pulse', 'ruffier'] }, // Cooper exclu : entre via VMA/VO2max estimées uniquement
   { key: 'strength', label: 'Force musculaire', weight: 0.20, icon: '💪',
     tests: ['grip', 'pushups', 'plank', 'chair'] },
   { key: 'balance', label: 'Équilibre & mobilité', weight: 0.15, icon: '⚖️',
@@ -2094,11 +2006,12 @@ $('#edit-delete').addEventListener('click', async () => {
 });
 
 // ---------- Session ----------
-const chronoBtns = ['plank', 'balance_open', 'balance_closed', 'stair_4floors'];
+const chronoBtns = ['plank', 'balance_open', 'balance_closed'];
 // Tests d'équilibre : le chrono démarre automatiquement après un compte à rebours de 3 s (bip sonore)
 const COUNTDOWN_BEFORE_CHRONO = ['balance_open', 'balance_closed'];
 // Méthodes du test escalier : 1 = pouls à 1 min (3 min), 2 = marches en 60 s, 3 = 4 étages chronométrés
-const STAIR_METHODS = ['stair_pulse', 'stair_steps', 'stair_4floors'];
+// Méthodes cardio proposées : escalier (pouls à 1 min) ou test de Ruffier-Dickson
+const STAIR_METHODS = ['stair_pulse', 'ruffier'];
 
 // Aucune session sélectionnée par défaut : on démarre via « Commencer une session de test »
 // ou au clic sur un bouton de type de session.
@@ -2413,6 +2326,97 @@ function renderNutritionBlock(block) {
   }
 }
 
+// ---------- Test de Ruffier-Dickson : 30 squats en 45 s, pouls P1/P2/P3 ----------
+// IR = (P1 + P2 + P3 − 200) / 10 ; ID = [(P2 − 70) + 2 × (P3 − P1)] / 10
+// Persistés via inputs hidden data-test="ruffier" (IR) et data-test="dickson" (ID).
+function ruffierIR(p1, p2, p3) { return (p1 + p2 + p3 - 200) / 10; }
+function dicksonID(p1, p2, p3) { return ((p2 - 70) + 2 * (p3 - p1)) / 10; }
+function ruffierLevel(ir) {
+  if (ir < 0) return 'très bonne adaptation';
+  if (ir <= 5) return 'bonne';
+  if (ir <= 10) return 'moyenne';
+  if (ir <= 15) return 'insuffisante';
+  return 'mauvaise';
+}
+function dicksonLevel(idv) {
+  if (idv < 0) return 'excellent';
+  if (idv <= 2) return 'très bon';
+  if (idv <= 4) return 'bon';
+  if (idv <= 6) return 'moyen';
+  if (idv <= 8) return 'faible';
+  if (idv <= 10) return 'très faible';
+  return 'mauvaise';
+}
+
+function renderRuffierBlock(row) {
+  const last = latestValues();
+  const lastIr = last['ruffier']?.value;
+  const lastId = last['dickson']?.value;
+  const t = byId('ruffier');
+  const infoBtn = h('button', { class: 'info-btn', dataset: { infoTest: 'ruffier' }, title: 'Comment réaliser ce test ?', 'aria-label': 'Informations sur le test de Ruffier-Dickson', text: 'ⓘ' });
+  const timerBtn = h('button', {
+    class: 'timer-btn',
+    dataset: { timerMs: '45000', timerEditable: '1', timerCountdown: '1', timerLabel: 'Ruffier-Dickson — 30 squats en 45 s' },
+    title: 'Compte à rebours 45 s pour les 30 squats (3 s de préparation avec bip, puis démarrage auto, durée réglable)',
+    'aria-label': 'Compte à rebours 45 s pour les 30 squats du test de Ruffier-Dickson',
+    text: '⏳'
+  });
+  const qWrap = h('div', { id: 'ruffier-inputs' });
+  const resultEl = h('div', { id: 'ruffier-result', class: 'card', style: { background: 'var(--accent-light)', marginTop: '10px' } });
+  const irInput = h('input', { type: 'hidden', dataset: { test: 'ruffier' }, id: 'ruffier-ir-input' });
+  const idInput = h('input', { type: 'hidden', dataset: { test: 'dickson' }, id: 'ruffier-id-input' });
+  row.append(
+    h('div', { class: 'field-row' },
+      h('label', { id: 'lbl-ruffier' },
+        h('span', { class: 'test-num', text: testNum('ruffier') }), t.name, ' ', infoBtn,
+        h('div', { class: 'field-hint', text: t.hint || '' }),
+        lastIr != null ? h('div', { class: 'field-last' }, 'Dernier : ', h('b', {}, `${lastIr}`), ' IR', lastId != null ? ` · ${lastId} ID` : '') : null),
+      timerBtn),
+    h('p', { class: 'small' }, 'Repos 2–5 min au calme, puis 30 squats complets en 45 s. Saisissez les 3 pouls (15 s × 4 = BPM) :'),
+    qWrap, resultEl, irInput, idInput);
+  const answers = {};
+  const PULSES = [
+    { id: 'p1', label: 'P1 — Pouls au repos (15 s × 4)' },
+    { id: 'p2', label: 'P2 — Pouls immédiatement après les 30 squats (15 s × 4)' },
+    { id: 'p3', label: 'P3 — Pouls à 1 min après la fin de l’effort (15 s × 4)' },
+  ];
+  PULSES.forEach(q => {
+    const inp = h('input', {
+      type: 'number', step: '1', min: '30', max: '220',
+      dataset: { ruffier: q.id }, placeholder: 'bpm', style: { width: '90px' }, 'aria-invalid': 'false',
+    });
+    qWrap.appendChild(h('div', { class: 'field-row' },
+      h('label', {}, q.label, ' ', inp, ' ', h('span', { class: 'small' }, 'bpm'))));
+    inp.addEventListener('input', () => {
+      const raw = inp.value.trim();
+      const num = raw === '' ? null : parseInt(raw, 10);
+      const invalid = raw !== '' && (isNaN(num) || num < 30 || num > 220);
+      inp.classList.toggle('invalid', invalid);
+      setFieldError(inp, `err-ruffier-${q.id}`, invalid ? 'Valeur hors bornes (30–220 bpm).' : '');
+      answers[q.id] = invalid ? null : num;
+      updateRuffierResult(answers);
+      updateSaveState();
+    });
+  });
+  function updateRuffierResult(a) {
+    const done = PULSES.filter(q => a[q.id] != null).length;
+    if (done < 3) {
+      resultEl.replaceChildren(h('b', {}, 'En attente des 3 pouls'), ` (${done}/3) — P1, P2 et P3 sont nécessaires.`);
+      irInput.value = ''; idInput.value = '';
+      return;
+    }
+    const ir = Math.round(ruffierIR(a.p1, a.p2, a.p3) * 10) / 10;
+    const idv = Math.round(dicksonID(a.p1, a.p2, a.p3) * 10) / 10;
+    resultEl.replaceChildren(
+      h('b', {}, `Indice de Ruffier : ${ir}`), ` — ${ruffierLevel(ir)}`,
+      h('br'),
+      h('b', {}, `Indice de Dickson : ${idv}`), ` — ${dicksonLevel(idv)} (récupération cardiaque)`
+    );
+    irInput.value = ir; idInput.value = idv;
+  }
+  updateRuffierResult(answers);
+}
+
 function renderSessionFields() {
   const container = $('#session-fields');
   container.replaceChildren();
@@ -2447,8 +2451,8 @@ function renderSessionFields() {
       return;
     }
     container.appendChild(block); // dans le DOM avant les rows (initCooperEstim fait des querySelector globaux)
-    for (const t of TESTS.filter(x => x.group === g && x.id !== 'vma' && x.id !== 'vo2max')) {
-      // --- Test escalier : 3 méthodes au choix (sélecteur radio + un seul row actif) ---
+    for (const t of TESTS.filter(x => x.group === g && x.id !== 'vma' && x.id !== 'vo2max' && x.id !== 'dickson')) {
+      // --- Test cardio au choix : escalier (pouls à 1 min) ou Ruffier-Dickson (sélecteur radio + un seul bloc actif) ---
       if (STAIR_METHODS.includes(t.id)) {
         // Le sélecteur n'est rendu qu'une fois (avec la 1re méthode)
         if (t.id === 'stair_pulse') {
@@ -2456,21 +2460,27 @@ function renderSessionFields() {
             h('span', { class: 'row ifg-period-group', id: 'stair-method', title: 'Méthode de mesure', style: { margin: '0 0 6px' } },
               h('label', { class: 'ifg-period-opt' },
                 h('input', { type: 'radio', name: 'stair-method', value: 'stair_pulse', checked: true }),
-                ' Méthode 1 — Pouls à 1 min'),
+                ' Escalier — Pouls à 1 min'),
               h('label', { class: 'ifg-period-opt' },
-                h('input', { type: 'radio', name: 'stair-method', value: 'stair_steps' }),
-                ' Méthode 2 — Marches en 60 s'),
-              h('label', { class: 'ifg-period-opt' },
-                h('input', { type: 'radio', name: 'stair-method', value: 'stair_4floors' }),
-                ' Méthode 3 — 4 étages chronométrés')));
+                h('input', { type: 'radio', name: 'stair-method', value: 'ruffier' }),
+                ' Ruffier-Dickson — 30 squats en 45 s')));
           block.appendChild(sel);
+        }
+        // --- Bloc Ruffier-Dickson : 3 pouls (P1/P2/P3) + IR/ID calculés en direct ---
+        if (t.id === 'ruffier') {
+          const row = document.createElement('div');
+          row.className = 'stair-method-row';
+          row.dataset.stairMethod = 'ruffier';
+          renderRuffierBlock(row);
+          block.appendChild(row);
+          continue;
         }
         const row = document.createElement('div');
         row.className = 'field-row stair-method-row';
         row.dataset.stairMethod = t.id;
         const chronoBtn = chronoBtns.includes(t.id)
           ? h('button', { class: 'chrono-btn', dataset: { chronoTarget: t.id }, text: '⏱', title: 'Ouvrir le chronomètre', 'aria-label': `Ouvrir le chronomètre pour ${t.name}` }) : null;
-        // Timer 3 min (méthode 1, avec chaînage 1 min) ou 60 s (méthode 2)
+        // Timer 3 min avec chaînage 1 min pour la mesure du pouls (escalier)
         const stairTimerBtn = t.id === 'stair_pulse'
           ? h('button', {
               class: 'timer-btn',
@@ -2481,17 +2491,10 @@ function renderSessionFields() {
                 timerNextLabel: 'Escalier — mesure du pouls dans 1 min (asseyez-vous)'
               },
               title: 'Compte à rebours 3 min pour les montées d’escalier (3 s de préparation avec bip, durée réglable, métronome 96 bpm : 4 bips = 1 aller-retour), puis 1 min auto avant la mesure du pouls',
-              'aria-label': 'Compte à rebours 3 min pour le test escalier méthode 1, puis 1 min pour la mesure du pouls',
+              'aria-label': 'Compte à rebours 3 min pour le test escalier, puis 1 min pour la mesure du pouls',
               text: '⏳'
             })
-          : t.id === 'stair_steps'
-            ? h('button', {
-                class: 'timer-btn',
-                dataset: { timerMs: '60000', timerLabel: 'Escalier — marches en 60 s' },
-                title: 'Compte à rebours 60 s pour compter les marches', 'aria-label': 'Compte à rebours 60 s pour le test escalier méthode 2',
-                text: '⏳'
-              })
-            : null;
+          : null;
         const infoBtn = t.info
           ? h('button', { class: 'info-btn', dataset: { infoTest: t.id }, title: 'Comment réaliser ce test ?', 'aria-label': `Informations sur ${t.name}`, text: 'ⓘ' }) : null;
         const last = latestValues()[t.id]?.value;
@@ -2608,9 +2611,9 @@ function renderSessionFields() {
   }
 }
 
-// ---------- Test escalier : sélecteur de méthode (1/2/3) ----------
-// Affiche uniquement le row de la méthode choisie ; les inputs des autres méthodes
-// sont désactivés (ignorés à la sauvegarde) et leurs timers/chronos masqués.
+// ---------- Test cardio : sélecteur de méthode (escalier / Ruffier-Dickson) ----------
+// Affiche uniquement le bloc de la méthode choisie ; tous les inputs des autres méthodes
+// sont désactivés (ignorés à la sauvegarde).
 function initStairMethod() {
   const apply = () => {
     const checked = document.querySelector('input[name="stair-method"]:checked');
@@ -2618,8 +2621,7 @@ function initStairMethod() {
     document.querySelectorAll('.stair-method-row').forEach(row => {
       const isActive = row.dataset.stairMethod === active;
       row.classList.toggle('hidden', !isActive);
-      const inp = row.querySelector('input[data-test]');
-      if (inp) inp.disabled = !isActive;
+      row.querySelectorAll('input').forEach(inp => { inp.disabled = !isActive; });
     });
   };
   // Délégation : les radios sont re-rendus à chaque affichage de la session
@@ -3072,16 +3074,9 @@ const STATIC_INFOS = {
         ' ',
       h('li', {},
         h('b', {},
-          'Test escalier — méthode 2 (marches en 60 s)',
+          'Test de Ruffier-Dickson (30 squats en 45 s)',
         ),
-        ' : test fonctionnel de capacité — nombre de marches gravis en 60 s. Interprétation : ≥ 80 bonne à très bonne endurance · 60–79 moyenne · 40–59 faible à modérée · < 40 basse (pratiquant occasionnel).',
-      ),
-        ' ',
-      h('li', {},
-        h('b', {},
-          'Test escalier — méthode 3 (4 étages chronométrés)',
-        ),
-        ' : test fonctionnel de capacité d\'effort — temps pour monter 4 étages. Interprétation : < 45 s très bon · 45–60 s bon · 60–90 s moyen · > 90 s mauvais.',
+        ' : Ruffier P., « L\'essai cardio-vasculaire » (1947) et Dickson — variation de la fréquence cardiaque au repos (P1), juste après l\'effort (P2) et à 1 min de récupération (P3) ; IR = (P1+P2+P3−200)/10, ID = [(P2−70)+2×(P3−P1)]/10 (récupération cardiaque).',
       ),
         ' ',
       h('li', {},

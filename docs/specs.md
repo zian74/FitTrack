@@ -27,8 +27,8 @@ objectives (repos, mobilité, force, cardio, activité/sédentarité). Logique p
 | 11 | Gainage planche | force | trimestriel | 2 min |
 | 12 | Squat poids du corps — max en 1 min | force | trimestriel | H ≥ 54 (moyen ≥ 23) / F ≥ 38 (moyen ≥ 12) |
 | 13 | Test escalier — méthode 1 (pouls 1 min) | cardio | trimestriel | ≤ 100 / ≤ 110 (inversé) |
-| 14 | Test escalier — méthode 2 (marches en 60 s) | cardio | trimestriel | ≥ 80 / ≥ 60 |
-| 15 | Test escalier — méthode 3 (4 étages chronométrés) | cardio | trimestriel | ≤ 45 / ≤ 60 (inversé) |
+| 14 | Ruffier-Dickson — indice de Ruffier (30 squats en 45 s) | cardio | trimestriel | ≤ 5 / ≤ 10 (inversé) |
+| 15 | Ruffier-Dickson — indice de Dickson | cardio | trimestriel | ≤ 4 / ≤ 6 (inversé) |
 | 16 | Cooper (12 min) ou demi-Cooper (6 min, distance ×2) | cardio | trimestriel | H > 2400 / F > 2000 m (équiv. 12 min) |
 | 17 | IPAQ court — score activité (MET-min/sem) | activité | trimestriel | ≥ 600 (OMS) / ≥ 3000 (élevé) |
 | 18 | IPAQ court — temps assis (min/jour de semaine) | activité | trimestriel | ≤ 240 (4 h) / alerte > 480 (8 h) |
@@ -102,18 +102,16 @@ objectives (repos, mobilité, force, cardio, activité/sédentarité). Logique p
 - ⏳ **Timer compte à rebours générique** (panneau flottant : démarrage/pause, reset ↺, fermeture ✕, arrêt auto à 00:00 avec bip sonore + état « finished » vert, compatible mode sombre, décale au-dessus du chrono si les deux sont ouverts) :
   - test 12 « Squat poids du corps — 1 min » : 60 s fixe (compter les répétitions)
   - test 13 « Escalier — méthode 1 » : **3 min par défaut, durée réglable** en minutes (montées à 24/min) ; **à la fin des 3 min, un compte à rebours de 1 min se lance automatiquement** (« Escalier — mesure du pouls dans 1 min (asseyez-vous) ») pour indiquer le délai avant la prise du pouls — chaînage auto du timer générique via `data-timer-next-ms` / `data-timer-next-label`, annulable par fermeture (✕) ou reset (↺) ; **métronome 96 bpm** 🥁 (bouton `#timer-metronome` dans le timer, `data-timer-metronome="1"` sur le `.timer-btn`) : 1 bip aigu (1320 Hz) toutes les 625 ms, soit **4 bips = 1 aller-retour** (montée + descente en 2,5 s = 24 montées/min), synchronisé avec le timer (démarre/pause/s'arrête/reset/fermeture), activé par défaut et désactivable d'un clic
-  - test 14 « Escalier — méthode 2 » : **60 s fixe** (compter les marches gravis), pas de chaînage
-  - test 15 « Escalier — méthode 3 » : **chronomètre ⏱** (pas de timer ⏳) — reporte le temps écoulé dans le champ
+  - test 14/15 « Ruffier-Dickson » : **timer ⏳ 45 s** (30 squats, 3 s de préparation, durée réglable) + saisie des 3 pouls P1/P2/P3 → IR et ID calculés en direct
   - ~~test 14 « Cooper »~~ : **timer ⏳ supprimé** (le Cooper n'a plus de compte à rebours)
 - ⓘ instructions du test squat (position pieds largeur hanches, hanches en arrière, cuisses parallèles au sol, timer 60 s)
 - ⓘ instructions du test préhension n°9 (dynamométrie : échauffement mains/avant-bras, debout coude fléchi à 90° avant-bras neutre, réglage poignée sur la 2ᵉ phalange, serrage progressif max 2–3 s sans bouger le bras, 2–3 essais par main avec 30 s de repos, meilleure valeur des deux mains retenue, respiration normale sans Valsalva, arrêt en cas de douleur)
 - Test 9 renommé « **Préhension** — meilleure main (kg) » ; propriété `aliases: ['Poigne — meilleure main (kg)']` pour que l'import CSV reconnaisse aussi l'ancien nom de colonne
-- **Test escalier — 3 méthodes au choix** (sélecteur radio pilules « Méthode 1 — Pouls à 1 min » / « Méthode 2 — Marches en 60 s » / « Méthode 3 — 4 étages chronométrés ») :
-  - Seule la **méthode active** est visible et son input `enabled` ; les 2 autres rows sont masquées (`.hidden`) et leurs inputs `disabled` (ignorés à la sauvegarde et dans `updateSaveState`/`updateFieldValidity`)
-  - **Méthode 1** (`stair_pulse`, n°13) : pouls à 1 min après 3 min de montées — seuils inversés ≤ 100 / ≤ 110 bpm — timer ⏳ 3 min (réglable) + chaînage auto 1 min
-  - **Méthode 2** (`stair_steps`, n°14) : nombre de marches gravis en 60 s — seuils ≥ 80 (bon) / ≥ 60 (moyen) / < 40 (bas) — timer ⏳ 60 s fixe
-  - **Méthode 3** (`stair_4floors`, n°15) : temps pour monter 4 étages — seuils inversés ≤ 45 (très bon) / ≤ 60 (bon) / > 90 (mauvais) — chronomètre ⏱ avec report dans le champ
-  - **Analyse** : `stairIndicator(lv)` retourne l'indicateur escalier retenu (priorité méthode 1 > 2 > 3) ; utilisé par `enduranceIndicator` (dimension Endurance IFG) et `computeGlobalScore` (remplace `stair_pulse` dans `PREDICTIVE`)
+- **Test cardio — 2 méthodes au choix** (sélecteur radio pilules « Escalier — Pouls à 1 min » / « Ruffier-Dickson — 30 squats en 45 s ») :
+  - Seule la **méthode active** est visible et ses inputs `enabled` ; l'autre bloc est masqué (`.hidden`) et ses inputs `disabled` (ignorés à la sauvegarde et dans `updateSaveState`/`updateFieldValidity`)
+  - **Escalier** (`stair_pulse`, n°13) : pouls à 1 min après 3 min de montées — seuils inversés ≤ 100 / ≤ 110 bpm — timer ⏳ 3 min (réglable) + chaînage auto 1 min
+  - **Ruffier-Dickson** (`ruffier` IR + `dickson` ID, n°14/15) : 30 squats en 45 s — timer ⏳ 45 s (réglable) — pouls P1 (repos), P2 (juste après), P3 (à 1 min), 15 s × 4 ; IR = (P1+P2+P3−200)/10 (≤ 5 bon, ≤ 10 moyen, inversé) ; ID = [(P2−70)+2×(P3−P1)]/10 (≤ 4 bon, ≤ 6 moyen, inversé)
+  - **Analyse** : `stairIndicator(lv)` retourne l'indicateur cardio retenu (priorité escalier > Ruffier) ; utilisé par `enduranceIndicator` (dimension Endurance IFG) et `computeGlobalScore` (remplace `stair_pulse` dans `PREDICTIVE`)
 - **Test 16 Cooper — refonte UI (6 changements)** :
   - **Ordre des champs** : label → choix de durée (radios pilules « 12 min (complet) » / « 6 min (demi-Cooper) ») → champ distance (m) → bloc estimation VMA/VO2max
   - **Bloc estimation VMA/VO2max** : champs VMA (km/h) + VO2max (ml/kg/min) en premier, puis la phrase « Au moins un des 3 champs (distance, VMA ou VO2max) suffit à enregistrer la session. », puis le bloc de résultats

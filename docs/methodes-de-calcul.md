@@ -86,8 +86,8 @@ pour les autres (dont le squat 1 min).
 | # | Test | Unité | Sens | 🟢 Bon | 🟡 Moyen | Seuils sexe (H / F) |
 |---|---|---|---|---|---|---|
 | 13 | Test escalier — pouls à 1 min (méthode 1) | bpm | ↓ | ≤ 100 | ≤ 110 | — |
-| 14 | Test escalier — marches en 60 s (méthode 2) | marches | ↑ | ≥ 80 | ≥ 60 | — |
-| 15 | Test escalier — 4 étages chronométrés (méthode 3) | s | ↓ | ≤ 45 | ≤ 60 | — |
+| 14 | Test de Ruffier-Dickson — indice de Ruffier (IR) | IR | ↓ | ≤ 5 | ≤ 10 | — |
+| 15 | Test de Ruffier-Dickson — indice de Dickson (ID) | ID | ↓ | ≤ 4 | ≤ 6 | — |
 | 16 | Cooper — distance (équiv. 12 min) | m | ↑ | ≥ 2400 | ≥ 2200 | H : 2400/2200 · F : 2000/1800 |
 | 17 | VMA estimée | km/h | ↑ | ≥ 14 | ≥ 12 | H : 14/12 · F : 12/10 |
 | 18 | VO2max estimée | ml/kg/min | ↑ | ≥ 45 | ≥ 35 | H : 45/35 · F : 38/30 |
@@ -128,7 +128,7 @@ pour les autres (dont le squat 1 min).
 #### 2.3.4 Règle de l'indicateur escalier — `stairIndicator(lv)`
 
 Si plusieurs méthodes escalier coexistent, une seule est retenue (pour ne pas compter
-deux fois la même capacité), par priorité : **méthode 1 (pouls) > méthode 2 (marches) > méthode 3 (4 étages)**.
+deux fois la même capacité), par priorité : **escalier pouls à 1 min > indice de Ruffier**.
 
 ### 2.4 Activité & sédentarité
 
