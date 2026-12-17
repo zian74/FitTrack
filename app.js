@@ -2315,8 +2315,13 @@ function renderRuffierBlock(row) {
   const infoBtn = h('button', { class: 'info-btn', dataset: { infoTest: 'ruffier' }, title: 'Comment réaliser ce test ?', 'aria-label': 'Informations sur le test de Ruffier-Dickson', text: 'ⓘ' });
   const timerBtn = h('button', {
     class: 'timer-btn',
-    dataset: { timerMs: '45000', timerEditable: '1', timerCountdown: '1', timerMetronome: '1', timerMetroBpm: '40', timerLabel: 'Ruffier-Dickson — 30 squats en 45 s' },
-    title: 'Compte à rebours 45 s pour les 30 squats (3 s de préparation avec bip, puis démarrage auto du timer et du métronome 40 bpm — 1 squat toutes les 1,5 s —, durée réglable)',
+    dataset: {
+      timerMs: '45000', timerEditable: '1', timerCountdown: '1', timerMetronome: '1', timerMetroBpm: '40',
+      timerLabel: 'Ruffier-Dickson — 30 squats en 45 s',
+      timerNextMs: '60000',
+      timerNextLabel: 'Ruffier-Dickson — mesure du pouls P3 à 1 min après l’effort (asseyez-vous)'
+    },
+    title: 'Compte à rebours 45 s pour les 30 squats (3 s de préparation avec bip, puis démarrage auto du timer et du métronome 40 bpm — 1 squat toutes les 1,5 s —, durée réglable), puis 1 min auto pour la mesure du pouls P3',
     'aria-label': 'Compte à rebours 45 s pour les 30 squats du test de Ruffier-Dickson',
     text: '⏳'
   });
@@ -3408,7 +3413,11 @@ $$('.session-type-btn').forEach(b => b.addEventListener('click', () => selectSes
 // Vrai si la session en cours a été démarrée via « Commencer une session de test »
 // (→ après l'enregistrement de la dernière session « Alimentation », on bascule sur l'onglet Analyse)
 let flowFromStartBtn = false;
-$('#start-session').addEventListener('click', () => { flowFromStartBtn = true; selectSessionType(SESSION_ORDER[0]); });
+$('#start-session').addEventListener('click', () => {
+  flowFromStartBtn = true;
+  $('#start-session').disabled = true; // grisé pendant tout le déroulement, jusqu'à l'enregistrement de l'Alimentation
+  selectSessionType(SESSION_ORDER[0]);
+});
 
 // Demi-Cooper (6 min) : le champ accepte 100–2500 m (×2 = 200–5000 m équiv. 12 min)
 // Le choix de durée est un groupe de radios name="cooper-duration" (12 / 6).
@@ -3556,7 +3565,7 @@ $('#save-session').addEventListener('click', () => {
   else {
     currentSessionType = null; $$('.session-type-btn').forEach(x => x.classList.remove('active')); renderSessionFields();
     // Session démarrée via « Commencer une session de test » et terminée (Alimentation) → onglet Analyse
-    if (flowFromStartBtn) { flowFromStartBtn = false; showView('analysis'); }
+    if (flowFromStartBtn) { flowFromStartBtn = false; $('#start-session').disabled = false; showView('analysis'); }
   }
 });
 
