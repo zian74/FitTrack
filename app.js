@@ -1063,7 +1063,7 @@ function wrapParens(text) {
 
 // ---------- Questionnaire IPAQ court (évaluation de la sédentarité) ----------
 // 7 questions sur les 7 derniers jours. Q1/Q3/Q5 : jours + minutes (effort vigorous/modéré/marche).
-// Q2/Q4/Q6 : minutes de marche/transports. Q7 : minutes assis (jour de semaine).
+// Q2/Q4/Q6 : minutes de marche/transports. Q7 : heures assis (jour de semaine) — stocké en minutes.
 const IPAQ_QUESTIONS = [
   { id: 'vig_days', label: 'Q1 — Effort intense (course, vélo rapide, aérobic…) : combien de jours ?', unit: 'jours', min: 0, max: 7 },
   { id: 'vig_min', label: 'Q2 — Un jour type, combien de minutes d’effort intense ?', unit: 'min', min: 0, max: 720 },
@@ -1071,7 +1071,7 @@ const IPAQ_QUESTIONS = [
   { id: 'mod_min', label: 'Q4 — Un jour type, combien de minutes d’effort modéré ?', unit: 'min', min: 0, max: 720 },
   { id: 'walk_days', label: 'Q5 — Marche (au moins 10 min d’affilée : travail, loisirs, déplacements…) : combien de jours ?', unit: 'jours', min: 0, max: 7 },
   { id: 'walk_min', label: 'Q6 — Un jour type, combien de minutes de marche ?', unit: 'min', min: 0, max: 720 },
-  { id: 'sit_min', label: 'Q7 — Un jour de semaine habituel, combien de temps passé assis ?', unit: 'min', min: 0, max: 1440 },
+  { id: 'sit_min', label: 'Q7 — Un jour de semaine habituel, combien de temps passé assis ?', unit: 'h', min: 0, max: 24, step: 0.5 },
 ];
 
 // Score IPAQ court (protocole de cotation standard, Craig et al. 2003) :
@@ -2071,7 +2071,7 @@ function renderIpaqBlock(block) {
   const answers = {};
   IPAQ_QUESTIONS.forEach(q => {
     const inp = h('input', {
-      type: 'number', step: '1', min: String(q.min), max: String(q.max),
+      type: 'number', step: String(q.step || 1), min: String(q.min), max: String(q.max),
       dataset: { ipaq: q.id }, placeholder: q.unit, style: { width: '110px' }, 'aria-invalid': 'false',
     });
     const row = h('div', { class: 'field-row' },
@@ -2080,11 +2080,12 @@ function renderIpaqBlock(block) {
     qWrap.appendChild(row);
     inp.addEventListener('input', () => {
       const raw = inp.value.trim();
-      const num = raw === '' ? null : parseInt(raw, 10);
+      const num = raw === '' ? null : parseFloat(raw.replace(',', '.'));
       const invalid = raw !== '' && (isNaN(num) || num < q.min || num > q.max);
       inp.classList.toggle('invalid', invalid);
       setFieldError(inp, `err-ipaq-${q.id}`, invalid ? `Valeur hors bornes (minimum ${q.min}, maximum ${q.max} ${q.unit}).` : '');
-      answers[q.id] = invalid ? null : num;
+      // Q7 saisie en heures, stockée en minutes (l'unité du test « sit » reste le minute)
+      answers[q.id] = invalid ? null : (q.id === 'sit_min' ? Math.round(num * 60) : num);
       updateIpaqResult(answers);
       updateSaveState();
     });
@@ -2117,9 +2118,9 @@ function renderIpaqBlock(block) {
       h('span', { class: 'small' },
         ...wrapParens('Temps assis (jour de semaine)'),
         ' : ',
-        h('b', {}, `${a.sit_min} min`),
+        h('b', {}, `${sitH} h ${String(sitM).padStart(2, '0')}`),
         ' ',
-        ...wrapParens(`(${sitH} h ${String(sitM).padStart(2, '0')})`),
+        ...wrapParens(`(${a.sit_min} min)`),
         a.sit_min > 480 ? ' — au-delà de 8 h : pensez à vous lever régulièrement' : ''
       ),
       h('div', { class: 'small', style: { marginTop: '4px' } },
