@@ -677,7 +677,7 @@ const TESTS = [
     )
      },
   { id: 'ruffier', name: 'Test de Ruffier-Dickson — indice de Ruffier (30 squats en 45 s)', unit: 'IR', group: 'cardio', rev: true,
-    hint: 'IR = (P1 + P2 + P3 − 200) / 10 — calculé automatiquement depuis les 3 pouls',
+    hint: 'Calculé automatiquement depuis les 3 pouls (P1, P2, P3)',
     good: 5, mid: 10, max: 30, min: -20,
     info: () =>
       h('ul', {},
@@ -707,7 +707,7 @@ const TESTS = [
     )
      },
   { id: 'dickson', name: 'Test de Ruffier-Dickson — indice de Dickson (récupération cardiaque)', unit: 'ID', group: 'cardio', rev: true,
-    hint: 'ID = [(P2 − 70) + 2 × (P3 − P1)] / 10 — calculé automatiquement depuis les 3 pouls',
+    hint: 'Calculé automatiquement depuis les 3 pouls (P1, P2, P3)',
     good: 4, mid: 6, max: 20, min: -20,
     info: () =>
       h('ul', {},
@@ -2332,22 +2332,6 @@ function renderNutritionBlock(block) {
 // Persistés via inputs hidden data-test="ruffier" (IR) et data-test="dickson" (ID).
 function ruffierIR(p1, p2, p3) { return (p1 + p2 + p3 - 200) / 10; }
 function dicksonID(p1, p2, p3) { return ((p2 - 70) + 2 * (p3 - p1)) / 10; }
-function ruffierLevel(ir) {
-  if (ir < 0) return 'très bonne adaptation';
-  if (ir <= 5) return 'bonne';
-  if (ir <= 10) return 'moyenne';
-  if (ir <= 15) return 'insuffisante';
-  return 'mauvaise';
-}
-function dicksonLevel(idv) {
-  if (idv < 0) return 'excellent';
-  if (idv <= 2) return 'très bon';
-  if (idv <= 4) return 'bon';
-  if (idv <= 6) return 'moyen';
-  if (idv <= 8) return 'faible';
-  if (idv <= 10) return 'très faible';
-  return 'mauvaise';
-}
 
 function renderRuffierBlock(row) {
   const last = latestValues();
@@ -2357,8 +2341,8 @@ function renderRuffierBlock(row) {
   const infoBtn = h('button', { class: 'info-btn', dataset: { infoTest: 'ruffier' }, title: 'Comment réaliser ce test ?', 'aria-label': 'Informations sur le test de Ruffier-Dickson', text: 'ⓘ' });
   const timerBtn = h('button', {
     class: 'timer-btn',
-    dataset: { timerMs: '45000', timerEditable: '1', timerCountdown: '1', timerLabel: 'Ruffier-Dickson — 30 squats en 45 s' },
-    title: 'Compte à rebours 45 s pour les 30 squats (3 s de préparation avec bip, puis démarrage auto, durée réglable)',
+    dataset: { timerMs: '45000', timerEditable: '1', timerCountdown: '1', timerMetronome: '1', timerMetroBpm: '40', timerLabel: 'Ruffier-Dickson — 30 squats en 45 s' },
+    title: 'Compte à rebours 45 s pour les 30 squats (3 s de préparation avec bip, puis démarrage auto du timer et du métronome 40 bpm — 1 squat toutes les 1,5 s —, durée réglable)',
     'aria-label': 'Compte à rebours 45 s pour les 30 squats du test de Ruffier-Dickson',
     text: '⏳'
   });
@@ -2409,9 +2393,9 @@ function renderRuffierBlock(row) {
     const ir = Math.round(ruffierIR(a.p1, a.p2, a.p3) * 10) / 10;
     const idv = Math.round(dicksonID(a.p1, a.p2, a.p3) * 10) / 10;
     resultEl.replaceChildren(
-      h('b', {}, `Indice de Ruffier : ${ir}`), ` — ${ruffierLevel(ir)}`,
+      h('b', {}, `Indice de Ruffier : ${ir}`),
       h('br'),
-      h('b', {}, `Indice de Dickson : ${idv}`), ` — ${dicksonLevel(idv)} (récupération cardiaque)`
+      h('b', {}, `Indice de Dickson : ${idv}`)
     );
     irInput.value = ir; idInput.value = idv;
   }
@@ -3624,8 +3608,8 @@ let timerCountdownId = null; // intervalle du compte à rebours avant démarrage
 // bip court toutes les 625 ms → 4 bips = 1 aller-retour (montée + descente) de 2,5 s,
 // synchronisé avec le timer (démarre/pause/arrêt avec lui).
 let metroId = null, metroAudioCtx = null, metroEnabled = false;
-const METRO_BPM = 96;
-const METRO_INTERVAL_MS = 60000 / METRO_BPM; // 625 ms
+let metroBpm = 96; // 96 bpm par défaut (escalier) ; 40 bpm pour Ruffier-Dickson (30 squats en 45 s)
+let metroIntervalMs = 60000 / metroBpm;
 function metroTick() {
   try {
     const ctx = metroAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
@@ -3641,7 +3625,7 @@ function metroTick() {
 function metroStart() {
   if (metroId) return;
   metroTick(); // bip immédiat au démarrage
-  metroId = setInterval(metroTick, METRO_INTERVAL_MS);
+  metroId = setInterval(metroTick, metroIntervalMs);
 }
 function metroStop() {
   clearInterval(metroId); metroId = null;
@@ -3777,21 +3761,25 @@ function timerReset() {
 // Ouvre le timer pour un test donné : durée en ms, libellé, et mode de saisie de la durée.
 // durationEditable=true → l'utilisateur peut régler la durée (en minutes) avant de lancer.
 // countdown=true → compte à rebours de 3 s avec bip sonore avant démarrage automatique.
-function openTimer(durationMs, label, durationEditable = false, next = null, metronome = false, countdown = false) {
+function openTimer(durationMs, label, durationEditable = false, next = null, metronome = false, countdown = false, metroBpmVal = 96) {
   const el = $('#timer');
   if (!el) return;
   timerDuration = durationMs;
   timerLabel = label;
   timerNext = next; // chaînage auto à la fin (ex. escalier → pouls 1 min)
-  metroEnabled = metronome; // métronome 96 bpm réservé au test escalier méthode 1
+  metroEnabled = metronome;
+  metroBpm = metroBpmVal; // 96 bpm (escalier) ou 40 bpm (Ruffier-Dickson : 30 squats en 45 s)
+  metroIntervalMs = 60000 / metroBpm;
   const metroBtn = $('#timer-metronome');
   if (metroBtn) {
     metroBtn.classList.toggle('hidden', !metronome);
     metroBtn.classList.toggle('active', metronome);
     metroBtn.classList.toggle('muted', metronome && !metroEnabled);
+    metroBtn.textContent = `🥁 ${metroBpm} bpm`;
     metroBtn.title = metronome
-      ? 'Métronome 96 bpm actif (4 bips = 1 aller-retour) — cliquez pour le couper'
-      : 'Métronome 96 bpm (4 bips = 1 aller-retour, 24 montées/min) — cliquez pour l\'activer';
+      ? `Métronome ${metroBpm} bpm actif — cliquez pour le couper`
+      : `Métronome ${metroBpm} bpm — cliquez pour l'activer`;
+    metroBtn.setAttribute('aria-label', `Métronome ${metroBpm} bpm, actif pendant le compte à rebours`);
   }
   $('#timer-label').textContent = label;
   // Indice visuel : un timer suivant est prévu (ex. « puis 1 min avant le pouls »)
@@ -3828,15 +3816,15 @@ $('#timer-close').addEventListener('click', () => {
   el.classList.add('hidden');
   el.classList.remove('above-chrono');
 });
-// Métronome 96 bpm : bouton affiché uniquement pour le test escalier méthode 1
+// Métronome (96 bpm escalier / 40 bpm Ruffier-Dickson) : bouton affiché pour les tests avec métronome
 $('#timer-metronome').addEventListener('click', () => {
   metroEnabled = !metroEnabled;
   const btn = $('#timer-metronome');
   btn.classList.toggle('active', metroEnabled);
   btn.classList.toggle('muted', !metroEnabled); // symbole barré quand coupé
   btn.title = metroEnabled
-    ? 'Métronome 96 bpm actif (4 bips = 1 aller-retour) — cliquez pour le couper'
-    : 'Métronome 96 bpm (4 bips = 1 aller-retour, 24 montées/min) — cliquez pour l\'activer';
+    ? `Métronome ${metroBpm} bpm actif — cliquez pour le couper`
+    : `Métronome ${metroBpm} bpm — cliquez pour l'activer`;
   if (metroEnabled && timerRunning) metroStart();
   else metroStop();
 });
@@ -3862,11 +3850,12 @@ document.addEventListener('click', e => {
   const next = nextMs > 0
     ? { ms: nextMs, label: b.dataset.timerNextLabel || 'Suite du test' }
     : null;
-  // data-timer-metronome="1" : active le métronome 96 bpm (test escalier méthode 1)
+  // data-timer-metronome="1" : active le métronome ; data-timer-metro-bpm : BPM du métronome (96 escalier, 40 Ruffier)
   const metronome = b.dataset.timerMetronome === '1';
-  // data-timer-countdown="1" : compte à rebours 3 s + bip avant démarrage auto (squat/pompes 1 min, escalier méthode 1)
+  const metroBpmVal = parseInt(b.dataset.timerMetroBpm || '96', 10) || 96;
+  // data-timer-countdown="1" : compte à rebours 3 s + bip avant démarrage auto (squat/pompes 1 min, escalier, Ruffier)
   const countdown = b.dataset.timerCountdown === '1';
-  openTimer(dur, b.dataset.timerLabel || 'Compte à rebours', editable, next, metronome, countdown);
+  openTimer(dur, b.dataset.timerLabel || 'Compte à rebours', editable, next, metronome, countdown, metroBpmVal);
 });
 // Chrono en minutes:secondes (MM:SS), sans les dixièmes de seconde
 function chronoFmt(ms) {
