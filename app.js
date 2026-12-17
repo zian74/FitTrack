@@ -1770,10 +1770,11 @@ function renderDashboard() {
       const over = rev ? (last.value - mid) / mid : (mid - last.value) / mid;
       icon = over > 0.05 ? '🔴' : '🟠';
     }
+    if (icon === '🟢') continue; // seules les alertes 🟠 et 🔴 sont affichées
     const rep = mid != null ? ` (bon ${rev ? '≤' : '≥'} ${good} · moyen ${rev ? '≤' : '≥'} ${mid})` : ` (bon ${rev ? '≤' : '≥'} ${good})`;
     alerts.push(h('li', {}, icon, ' ', h('b', {}, t.name), ` : ${last.value} ${t.unit}${rep}`));
   }
-  $('#alerts').replaceChildren(...(alerts.length ? alerts : [h('li', {}, 'Aucune mesure enregistrée. 👍')]));
+  $('#alerts').replaceChildren(...(alerts.length ? alerts : [h('li', {}, 'Aucune alerte. 👍')]));
 
   // Tuile « Évolution de l'indice » (avec le choix de la période, déplacé depuis l'onglet Analyse)
   recordIFG();
