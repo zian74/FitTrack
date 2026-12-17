@@ -680,18 +680,27 @@ const TESTS = [
     hint: 'Calculé automatiquement depuis les 3 pouls (P1, P2, P3)',
     good: 5, mid: 10, max: 30, min: -20,
     info: () =>
+      h('div', {},
+      h('img', {
+        src: './assets/squat-bodyweight.gif',
+        alt: 'Illustration animée du squat poids du corps : pieds écartés de la largeur des hanches, hanches en arrière, cuisses parallèles au sol, puis remontée en poussant dans les talons',
+        class: 'info-illustration',
+        width: '310',
+        height: '520',
+        loading: 'lazy',
+      }),
       h('ul', {},
       h('li', {},
         h('b', {}, 'Préparation'),
-        ' : repos 2–5 min au calme. Mesurez ', h('b', {}, 'P1'), ' = pouls au repos (15 s × 4 = BPM).',
+        ' : repos 2–5 min au calme. Mesurez ', h('b', {}, 'P1'), ' = pouls au repos.',
       ),
       h('li', {},
         h('b', {}, 'Effort'),
-        ' : 30 squats complets en 45 s (pieds à la largeur des épaules, bras tendus, cuisses à l\'horizontale, dos droit, talons au sol). Le bouton ⏳ lance un compte à rebours de 45 s.',
+        ' : 30 squats complets en 45 s (pieds à la largeur des épaules, bras tendus, cuisses à l\'horizontale, dos droit, talons au sol). Le bouton ⏳ lance un compte à rebours de 45 s avec métronome 40 bpm.',
       ),
       h('li', {},
         h('b', {}, 'Mesures post-effort'),
-        ' : ', h('b', {}, 'P2'), ' = pouls immédiatement après les squats (15 s × 4) · ', h('b', {}, 'P3'), ' = pouls à 1 min après la fin de l\'effort (15 s × 4).',
+        ' : ', h('b', {}, 'P2'), ' = pouls immédiatement après les squats · ', h('b', {}, 'P3'), ' = pouls à 1 min après la fin de l\'effort.',
       ),
       h('li', {},
         h('b', {}, 'Formules'),
@@ -704,7 +713,8 @@ const TESTS = [
       h('li', {},
         'Arrêtez en cas de douleur thoracique, vertiges ou essoufflement excessif.',
       ),
-    )
+      ),
+      )
      },
   { id: 'dickson', name: 'Test de Ruffier-Dickson — indice de Dickson (récupération cardiaque)', unit: 'ID', group: 'cardio', rev: true,
     hint: 'Calculé automatiquement depuis les 3 pouls (P1, P2, P3)',
@@ -2357,13 +2367,13 @@ function renderRuffierBlock(row) {
         h('div', { class: 'field-hint', text: t.hint || '' }),
         lastIr != null ? h('div', { class: 'field-last' }, 'Dernier : ', h('b', {}, `${lastIr}`), ' IR', lastId != null ? ` · ${lastId} ID` : '') : null),
       timerBtn),
-    h('p', { class: 'small' }, 'Repos 2–5 min au calme, puis 30 squats complets en 45 s. Saisissez les 3 pouls (15 s × 4 = BPM) :'),
+    h('p', { class: 'small' }, 'Repos 2–5 min au calme, puis 30 squats complets en 45 s. Saisissez les 3 pouls :'),
     qWrap, resultEl, irInput, idInput);
   const answers = {};
   const PULSES = [
-    { id: 'p1', label: 'P1 — Pouls au repos (15 s × 4)' },
-    { id: 'p2', label: 'P2 — Pouls immédiatement après les 30 squats (15 s × 4)' },
-    { id: 'p3', label: 'P3 — Pouls à 1 min après la fin de l’effort (15 s × 4)' },
+    { id: 'p1', label: 'P1 — Pouls au repos' },
+    { id: 'p2', label: 'P2 — Pouls immédiatement après les 30 squats' },
+    { id: 'p3', label: 'P3 — Pouls à 1 min après la fin de l’effort' },
   ];
   PULSES.forEach(q => {
     const inp = h('input', {
