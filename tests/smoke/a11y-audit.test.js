@@ -148,8 +148,8 @@ check(timer && timer.getAttribute('role') === 'region' && !!timer.getAttribute('
 // On injecte 2 sessions pour déclencher les rendus de tableaux.
 const store = window.__store;
 store.set('sessions', [
-  { id: 's1', date: '2025-01-01', type: 'rest', values: { weight: 80, chair: 15 } },
-  { id: 's2', date: '2025-01-10', type: 'strength', values: { weight: 79, chair: 18 } },
+  { id: 's1', date: '2025-01-01', type: 'rest', values: { weight: 80, wall_sit: 45 } },
+  { id: 's2', date: '2025-01-10', type: 'strength', values: { weight: 79, wall_sit: 65 } },
 ]);
 store.set('profile', { sex: 'H', birth: 1990, height: 180 });
 
@@ -227,7 +227,7 @@ check(document.querySelectorAll('[role="status"], [aria-live]').length >= 2,
 
 // ============ 4. Service Worker : cache bumpé ============
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-check(/fittrack-v87/.test(sw), 'Service Worker : cache fittrack-v78 (bump après bascule Analyse en fin de session)');
+check(/fittrack-v88/.test(sw), 'Service Worker : cache fittrack-v78 (bump après remplacement squat par chaise murale)');
 
 summary('a11y-audit');
 exit(true);

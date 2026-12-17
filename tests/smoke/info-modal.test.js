@@ -44,10 +44,10 @@ const stairImg = byKey['stair_pulse'].querySelector('img.info-illustration');
 check(!!stairImg && (stairImg.getAttribute('alt') || '').length > 20
   && (stairImg.getAttribute('src') || '') === './assets/stair-step-up.gif',
   'stair_pulse : illustration <img class="info-illustration"> avec alt descriptif + src assets/');
-const chairImg = byKey['chair'].querySelector('img.info-illustration');
-check(!!chairImg && (chairImg.getAttribute('alt') || '').length > 20
-  && (chairImg.getAttribute('src') || '') === './assets/squat-bodyweight.gif',
-  'chair (squat) : illustration <img class="info-illustration"> avec alt descriptif + src assets/');
+const ruffierImg = byKey['ruffier'].querySelector('img.info-illustration');
+check(!!ruffierImg && (ruffierImg.getAttribute('alt') || '').length > 20
+  && (ruffierImg.getAttribute('src') || '') === './assets/squat-bodyweight.gif',
+  'ruffier (30 squats en 45 s) : illustration <img class="info-illustration"> du squat, alt descriptif + src assets/');
 check(!byKey['grip'].querySelector('img.info-illustration'),
   'grip (préhension) : plus d’illustration dans la modale (retirée sur demande)');
 
