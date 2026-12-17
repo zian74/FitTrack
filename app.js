@@ -1841,21 +1841,27 @@ function renderDashboard() {
   });
   $('#due-tests').replaceChildren(...nodes(...due));
 
-  // Alertes de tendance : dégradation ou stagnation sur 2 sessions
+  // Alertes de tendance : niveau de la dernière mesure vs les repères applicables (profil)
+  // 🟢 au repère « bon » ou mieux · 🟠 entre les repères « moyen » et « bon » · 🔴 uniquement si > 5 % au-delà du repère « moyen »
   const alerts = [];
-  const THRESH = { rest: 0.03, strength: 0.05, cardio: 0.05, activity: 0.10, sleep: 0.10, nutrition: 0.10 };
   for (const t of TESTS) {
     if (t.good == null) continue;
-    const series = seriesOf(t.id);
-    if (series.length < 2) continue;
-    const [prev, last] = series.slice(-2);
-    const delta = (last.value - prev.value) / Math.max(prev.value, 1);
-    const bad = t.rev ? delta > THRESH[t.group] : delta < -THRESH[t.group];
-    const stagnant = Math.abs(delta) <= 0.01;
-    if (bad) alerts.push(h('li', {}, '🔴 ', h('b', {}, t.name), ` : ${prev.value} → ${last.value} ${t.unit} (dégradation). Ajustez l'entraînement${['fc','pa_sys','pa_dia'].includes(t.id) ? ' ou consultez' : ''}.`));
-    else if (stagnant && series.length >= 3) alerts.push(h('li', {}, '🟠 ', h('b', {}, t.name), ` : stable sur 2 sessions. Pensez à varier l'entraînement.`));
+    const last = seriesOf(t.id).slice(-1)[0];
+    if (!last) continue;
+    const { good, mid, rev } = thresholds(t, profile);
+    const atGood = rev ? last.value <= good : last.value >= good;
+    const atMid = mid != null && (rev ? last.value <= mid : last.value >= mid);
+    let icon;
+    if (atGood) icon = '🟢';
+    else if (atMid || mid == null) icon = '🟠';
+    else {
+      const over = rev ? (last.value - mid) / mid : (mid - last.value) / mid;
+      icon = over > 0.05 ? '🔴' : '🟠';
+    }
+    const rep = mid != null ? ` (bon ${rev ? '≤' : '≥'} ${good} · moyen ${rev ? '≤' : '≥'} ${mid})` : ` (bon ${rev ? '≤' : '≥'} ${good})`;
+    alerts.push(h('li', {}, icon, ' ', h('b', {}, t.name), ` : ${last.value} ${t.unit}${rep}`));
   }
-  $('#alerts').replaceChildren(...(alerts.length ? alerts : [h('li', {}, 'Aucune alerte. 👍')]));
+  $('#alerts').replaceChildren(...(alerts.length ? alerts : [h('li', {}, 'Aucune mesure enregistrée. 👍')]));
 
   // Tuile « Évolution de l'indice » (avec le choix de la période, déplacé depuis l'onglet Analyse)
   recordIFG();
