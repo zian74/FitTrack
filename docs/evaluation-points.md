@@ -20,7 +20,7 @@ Points gardés en mémoire pour une **future évaluation** de FitTrack.
 - Nouvelle dimension d'évaluation de l'alimentation : questionnaire 6 questions
   sur les 7 derniers jours (fruits & légumes, boissons sucrées, ultra-transformés,
   petit-déjeuner, repas maison, hydratation), score /100 pondéré
-- Intégration dans l'Indice FitTrack Global : nouvelle dimension **Alimentation (5 %)**
+- Intégration dans l'Indice FitTrack : nouvelle dimension **Alimentation (5 %)**
   (cardio au repos & métabolisme ramené de 25 % à 20 %)
 - Corrélation Alimentation ↔ IFG (nuage de points + Pearson r, onglet Analyse)
 - Bilan hebdomadaire (cadence identique au sommeil), alertes de tendance,
@@ -36,7 +36,7 @@ Points gardés en mémoire pour une **future évaluation** de FitTrack.
   ou saisie manuelle
 - Indicateurs possibles : durée totale, heure de coucher/lever, éveils,
   score de qualité constructeur, régularité sur la semaine
-- Intégration potentielle dans l'Indice FitTrack Global (nouvelle dimension ou
+- Intégration potentielle dans l'Indice FitTrack (nouvelle dimension ou
   sous-dimension de « Habitudes de vie »)
 - Sources scientifiques à référencer (recommandations NSF / OMS sur le sommeil
   adulte : 7–9 h)

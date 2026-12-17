@@ -67,13 +67,13 @@ objectives (repos, mobilité, force, cardio, activité/sédentarité). Logique p
 - Statut automatique par mesure selon repères sexe/âge
 - Score global /100 : moyenne des 5 tests prédictifs
 - Historique du score global (1 valeur/jour) consultable dans les graphiques par indicateur
-- Onglet **Analyse** : Indice FitTrack Global (IFG, /100) = moyenne pondérée de
+- Onglet **Analyse** : Indice FitTrack (IFG, /100) = moyenne pondérée de
   7 dimensions — cardio au repos & métabolisme (20 %), endurance (20 %),
   force (20 %), équilibre & mobilité (15 %), habitudes d'activité (10 %),
   sommeil & récupération (10 %), alimentation (5 %) ;
   **règle 7/7 : aucune valeur IFG tant que les 7 dimensions ne sont pas connues**
   (au moins une mesure scorée par dimension) — l'onglet affiche alors
-  « Complétez les tests pour connaître votre Indice FitTrack Global (X/7
+  « Complétez les tests pour connaître votre Indice FitTrack (X/7
   dimensions connues) » avec la liste « à faire » (radar : croix grise au centre,
   légende : badge « à faire ») ; l'historique IFG, les nuages de corrélation
   (IPAQ/sommeil/alimentation ↔ IFG) et les périodes de calcul appliquent la

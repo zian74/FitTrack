@@ -266,7 +266,7 @@ Dans `latestValues()` / `valuesForPeriod()`, chaque indicateur (VMA, VO2max) gar
 (dans le bloc Cooper) et la dérivation depuis la dernière distance Cooper. Une saisie
 ancienne ne peut donc plus écraser une estimation Cooper plus récente.
 
-### 4.4 Indice FitTrack Global (IFG) — `computeIFG(profile)`
+### 4.4 Indice FitTrack (IFG) — `computeIFG(profile)`
 
 **7 dimensions**, pondérées selon la littérature (mortalité cardiovasculaire et toutes causes) :
 
@@ -292,7 +292,7 @@ H ≥ 54 bon / ≥ 23 moyen, F ≥ 38 bon / ≥ 12 moyen) puis `SCORE_PTS` = { b
 
 > L'IFG **n'est proposé que lorsque les 7 dimensions sont connues** (au moins une mesure
 > scorée par dimension). Tant que des dimensions manquent, l'onglet Analyse affiche
-> « Complétez les tests pour connaître votre Indice FitTrack Global (X/7 dimensions connues) »
+> « Complétez les tests pour connaître votre Indice FitTrack (X/7 dimensions connues) »
 > avec la liste des dimensions « à faire ». La pondération est **fixe** (pas de
 > renormalisation sur les dimensions manquantes).
 
