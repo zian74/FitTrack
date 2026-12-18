@@ -3405,7 +3405,42 @@ function updateSaveState() {
   const count = activeInputs.filter(i => i.value.trim() !== '' && !i.classList.contains('invalid')).length + estim.count;
   $('#session-progress').textContent = count > 0 ? `${count} mesure${count > 1 ? 's' : ''} saisie${count > 1 ? 's' : ''}` : '';
   btn.title = (invalid || estim.invalid) ? 'Corrigez les valeurs hors bornes' : '';
+  saveSessionDraft(); // brouillon persisté : les valeurs saisies survivent à un refresh
 }
+
+// ---------- Brouillon de session en cours (persistance anti-refresh) ----------
+function saveSessionDraft() {
+  if (!currentSessionType) { store.set('sessionDraft', null); return; }
+  const fields = $$('#session-fields input')
+    .filter(i => !i.disabled && i.value !== '')
+    .map(i => [i.dataset.test || i.dataset.ipaq || i.dataset.sleep || i.dataset.nutrition || i.id, i.value]);
+  store.set('sessionDraft', {
+    type: currentSessionType,
+    date: $('#session-date').value || '',
+    flow: flowFromStartBtn,
+    fields,
+  });
+}
+
+function restoreSessionDraft() {
+  const d = store.get('sessionDraft', null);
+  if (!d || !d.type || !SESSION_GROUPS[d.type]) return;
+  currentSessionType = d.type;
+  flowFromStartBtn = !!d.flow;
+  if (flowFromStartBtn) $('#start-session').disabled = true;
+  $$('.session-type-btn').forEach(x => x.classList.toggle('active', x.dataset.type === d.type));
+  if (d.date) $('#session-date').value = d.date;
+  renderSessionFields();
+  for (const [key, val] of d.fields || []) {
+    const inp = document.querySelector(
+      `#session-fields input[data-test="${key}"], #session-fields input[data-ipaq="${key}"], ` +
+      `#session-fields input[data-sleep="${key}"], #session-fields input[data-nutrition="${key}"], ` +
+      `#session-fields input[id="${key}"]`);
+    if (inp && !inp.disabled) { inp.value = val; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+  }
+  updateSaveState();
+}
+$('#session-date').addEventListener('change', saveSessionDraft);
 
 $$('.session-type-btn').forEach(b => b.addEventListener('click', () => selectSessionType(b.dataset.type)));
 
@@ -3546,6 +3581,7 @@ $('#save-session').addEventListener('click', () => {
   const session = { date: $('#session-date').value || todayStr(), type: currentSessionType, values };
   // fusion avec session existante à la même date ? Non : on garde tout l'historique.
   addSession(session);
+  store.set('sessionDraft', null); // session enregistrée : le brouillon est consommé
   const msg = $('#session-saved-msg');
   msg.classList.remove('hidden');
   setTimeout(() => msg.classList.add('hidden'), 2500);
@@ -5337,6 +5373,7 @@ $('#onboarding-skip').addEventListener('click', () => {
 
 $('#session-date').value = todayStr();
 renderSessionFields();
+restoreSessionDraft(); // restaure la session en cours (type + valeurs saisies) après un refresh
 renderProfileForm();
 renderReferenceTable();
 renderSettings();
