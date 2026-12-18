@@ -1858,7 +1858,7 @@ function renderLastSession() {
         const lv = nutritionLevel(v);
         badge = h('span', { class: `badge ${lv.key}` }, lv.short);
       } else if (id === 'weight') {
-        badge = imcBadge(v, getProfile());
+        badge = imcWeightBadge(v, getProfile());
       } else {
         // Badge de statut générique pour TOUTE valeur avec repères applicables (tous tests, dont Ruffier/Dickson)
         const st = statusOf(t, v, getProfile());
@@ -1911,7 +1911,8 @@ document.addEventListener('click', async e => {
 });
 
 // Badge de statut du poids selon l'IMC calculé (OMS : 18,5–24,9 normal · 25–29,9 surpoids · ≥ 30 obésité · < 18,5 insuffisance)
-function imcBadge(weight, profile) {
+// (ne pas confondre avec imcBadge(imc) existant, utilisé par renderIMC)
+function imcWeightBadge(weight, profile) {
   const hgt = profile?.height;
   if (!weight || !hgt || hgt < 100) return null;
   const imc = weight / (hgt / 100) ** 2;
@@ -2357,7 +2358,7 @@ function renderRuffierBlock(row) {
   const timerBtn = h('button', {
     class: 'timer-btn',
     dataset: {
-      timerMs: '45000', timerEditable: '1', timerCountdown: '1', timerMetronome: '1', timerMetroBpm: '40',
+      timerMs: '45000', timerEditable: '1', timerCountdown: '1', timerCountdownS: '5', timerMetronome: '1', timerMetroBpm: '40',
       timerLabel: 'Ruffier-Dickson — 30 squats en 45 s',
       timerNextMs: '60000',
       timerNextLabel: 'Ruffier-Dickson — mesure du pouls P3 à 1 min après l’effort (asseyez-vous)'
@@ -2490,7 +2491,7 @@ function renderSessionFields() {
           ? h('button', {
               class: 'timer-btn',
               dataset: {
-                timerMs: '180000', timerEditable: '1', timerMetronome: '1', timerCountdown: '1',
+                timerMs: '180000', timerEditable: '1', timerMetronome: '1', timerCountdown: '1', timerCountdownS: '5',
                 timerLabel: 'Test escalier — montées (24/min)',
                 timerNextMs: '60000',
                 timerNextLabel: 'Escalier — mesure du pouls dans 1 min (asseyez-vous)'
@@ -2534,7 +2535,7 @@ function renderSessionFields() {
       const pushupsTimerBtn = t.id === 'pushups'
         ? h('button', {
             class: 'timer-btn',
-            dataset: { timerMs: '60000', timerLabel: 'Pompes sur les genoux — 1 min', timerCountdown: '1' },
+            dataset: { timerMs: '60000', timerLabel: 'Pompes sur les genoux — 1 min', timerCountdown: '1', timerCountdownS: '5' },
             title: 'Compte à rebours 60 s pour compter les répétitions (3 s de préparation avec bip, puis démarrage auto)',
             'aria-label': 'Compte à rebours 60 s pour les pompes sur les genoux',
             text: '⏳'
@@ -2757,6 +2758,7 @@ const STATIC_INFOS = {
     name: 'IPAQ court — MET-min/semaine',
     info: () =>
       h('ul', {},
+      h('li', {}, 'Lecture du graphique « Activité ↔ Forme » : niveau d\'activité (IPAQ, MET-min/sem) en abscisse, indice FitTrack en ordonnée — chaque point est une date de mesure.'),
       h('li', {},
         h('b', {},
           'IPAQ',
@@ -2843,6 +2845,7 @@ const STATIC_INFOS = {
     name: 'Score de sommeil ↔ Indice FitTrack',
     info: () =>
       h('ul', {},
+      h('li', {}, 'Lecture du graphique « Sommeil ↔ Forme » : score de sommeil (/100) en abscisse, indice FitTrack en ordonnée — chaque point est une date de mesure. Un bon sommeil favorise la récupération et la performance.'),
       h('li', {},
         'Ce graphique croise votre ',
         h('b', {},
@@ -2968,6 +2971,7 @@ const STATIC_INFOS = {
     name: 'Score alimentaire ↔ Indice FitTrack',
     info: () =>
       h('ul', {},
+      h('li', {}, 'Lecture du graphique « Alimentation ↔ Forme » : score alimentaire (/100) en abscisse, indice FitTrack en ordonnée — chaque point est une date de mesure. Une alimentation équilibrée soutient le poids, la tension et la récupération.'),
       h('li', {},
         'Ce graphique croise votre ',
         h('b', {},
@@ -3656,8 +3660,10 @@ let chronoTimer = null, chronoStart = 0, chronoElapsed = 0, chronoTargetId = nul
 // Certains tests (pompes 1 min, escalier méthode 1) lancent un compte à rebours de 3 s
 // avec bip sonore avant le démarrage automatique du timer.
 const DEFAULT_TIMER_MS = 30000; // durée par défaut du panneau timer
-// data-timer-countdown="1" sur le bouton ⏳ : compte à rebours 3 s + bip avant démarrage auto
+// data-timer-countdown="1" sur le bouton ⏳ : compte à rebours + bip avant démarrage auto
+// (3 s par défaut ; 5 s pour les tests 10 pompes, 13 escalier, 14 Ruffier via data-timer-countdown-s)
 const TIMER_COUNTDOWN_MS = 3000;
+let timerCountdownS = 3;
 let timerId = null, timerRemaining = DEFAULT_TIMER_MS, timerRunning = false, timerDuration = DEFAULT_TIMER_MS;
 let timerLabel = 'Compte à rebours';
 let timerCountdownId = null; // intervalle du compte à rebours avant démarrage auto (ou null)
@@ -3696,7 +3702,7 @@ let timerNext = null;
 // (les navigateurs ne délivrent pas les clics sur un bouton disabled).
 function startTimerCountdown() {
   cancelTimerCountdown();
-  let remaining = Math.round(TIMER_COUNTDOWN_MS / 1000); // 3
+  let remaining = timerCountdownS;
   const disp = $('#timer-display');
   const btn = $('#timer-startstop');
   btn.textContent = '✕'; // croix = annuler le décompte
@@ -3912,6 +3918,7 @@ document.addEventListener('click', e => {
   const metroBpmVal = parseInt(b.dataset.timerMetroBpm || '96', 10) || 96;
   // data-timer-countdown="1" : compte à rebours 3 s + bip avant démarrage auto (pompes 1 min, escalier, Ruffier)
   const countdown = b.dataset.timerCountdown === '1';
+  timerCountdownS = parseInt(b.dataset.timerCountdownS || '3', 10) || 3; // 5 s pour tests 10/13/14
   openTimer(dur, b.dataset.timerLabel || 'Compte à rebours', editable, next, metronome, countdown, metroBpmVal);
 });
 // Chrono en minutes:secondes (MM:SS), sans les dixièmes de seconde
@@ -4332,7 +4339,7 @@ function renderIfgScatter() {
   }
   if (points.length < 2) { $('#ifg-scatter').replaceChildren(h('p', { class: 'small', text: 'Données insuffisantes.' })); return; }
 
-  const W = 420, H = 260, PAD = 44;
+  const W = 420, H = 320, PAD = 44;
   const xs = points.map(p => p.ipaq), ys = points.map(p => p.ifg);
   let xLo = Math.min(...xs), xHi = Math.max(...xs);
   let yLo = Math.min(...ys), yHi = Math.max(...ys);
@@ -4421,7 +4428,7 @@ function renderIfgSleepScatter() {
   // Corrélation de Pearson
   const r = pearsonCorrelation(points.map(p => p.sleep), points.map(p => p.ifg));
 
-  const W = 420, H = 260, PAD = 44;
+  const W = 420, H = 320, PAD = 44;
   const xs = points.map(p => p.sleep), ys = points.map(p => p.ifg);
   let xLo = Math.min(...xs), xHi = Math.max(...xs);
   let yLo = Math.min(...ys), yHi = Math.max(...ys);
@@ -4480,7 +4487,7 @@ function renderIfgNutritionScatter() {
   // Corrélation de Pearson
   const r = pearsonCorrelation(points.map(p => p.nutrition), points.map(p => p.ifg));
 
-  const W = 420, H = 260, PAD = 44;
+  const W = 420, H = 320, PAD = 44;
   const xs = points.map(p => p.nutrition), ys = points.map(p => p.ifg);
   let xLo = Math.min(...xs), xHi = Math.max(...xs);
   let yLo = Math.min(...ys), yHi = Math.max(...ys);
