@@ -1512,6 +1512,7 @@ $$('nav button').forEach(b => b.addEventListener('click', () => {
   $$('.view').forEach(v => v.classList.remove('active'));
   $('#view-' + b.dataset.view).classList.add('active');
   if (b.dataset.view === 'dashboard') renderDashboard();
+  if (b.dataset.view === 'session') renderLastSession();
   if (b.dataset.view === 'history') renderHistory();
   if (b.dataset.view === 'analysis') renderAnalysis();
   if (b.dataset.view === 'settings') { renderSettings(); renderRemindersForm(); }
@@ -5374,6 +5375,7 @@ $('#onboarding-skip').addEventListener('click', () => {
 $('#session-date').value = todayStr();
 renderSessionFields();
 restoreSessionDraft(); // restaure la session en cours (type + valeurs saisies) après un refresh
+renderLastSession(); // tuile « Dernière session » remplie dès l'ouverture
 renderProfileForm();
 renderReferenceTable();
 renderSettings();
