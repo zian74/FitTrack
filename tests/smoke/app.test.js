@@ -120,4 +120,11 @@ check(window.__statusOf(wallT, 50, profF) === 'good' && window.__statusOf(wallT,
 check(strengthDim.tests.includes('wall_sit'), 'IFG : dimension force 20 % inclut bien wall_sit (chaise murale)');
 check(!window.__byId('chair'), 'test 12 squat (chair) bien retiré des tests');
 
+// --- 11b. Ajustement des seuils selon l'âge (VO2max : −2 ml/kg/min par décennie après 30 ans) ---
+const vo2T = window.__byId('vo2max');
+const profH65 = { sex: 'H', birthYear: new Date().getFullYear() - 65 }; // 3 décennies -> bon 45-6 = 39
+check(window.__statusOf(vo2T, 40, profH) === 'mid', 'VO2max sans âge : 40 -> mid (bon 45)');
+check(window.__statusOf(vo2T, 40, profH65) === 'good', 'VO2max à 65 ans : bon ajusté à 39 -> 40 = good');
+check(window.__statusOf(vo2T, 38, profH65) === 'mid', 'VO2max à 65 ans : 38 < bon 39 et ≥ moyen 29 -> mid');
+
 exit(summary('app.test.js'));

@@ -1147,12 +1147,38 @@ const SESSION_GROUPS = {
 };
 
 // ---------- Interprétation ----------
+function ageOf(profile) {
+  const y = profile?.birthYear;
+  if (!y || y < 1900 || y > new Date().getFullYear()) return null;
+  return new Date().getFullYear() - y;
+}
+
+// Ajustements de seuils liés à l'âge (consensus : déclin de la capacité aérobie et de
+// l'équilibre d'environ 5–10 % par décennie après 30 ans — tables ACSM / Cooper 1982,
+// normes d'équilibre unipodal de Shumway-Cook & Woollacott). Sans année de naissance
+// renseignée, les seuils de base (sexe) s'appliquent tels quels.
+const AGE_ADJUST_PER_DECADE = {
+  vo2max: -2,        // ml/kg/min par décennie après 30 ans
+  vma: -0.5,         // km/h par décennie
+  cooper: -150,      // m (équiv. 12 min) par décennie
+  balance_open: -5,  // s par décennie (équilibre unipodal yeux ouverts)
+  balance_closed: -2 // s par décennie (yeux fermés)
+};
+
 function thresholds(t, profile) {
+  let good = t.good, mid = t.mid;
   if (t.gender && profile && profile.sex) {
     const g = t.gender[profile.sex];
-    if (g) return { good: g.good, mid: g.mid, rev: t.rev };
+    if (g) { good = g.good; mid = g.mid; }
   }
-  return { good: t.good, mid: t.mid, rev: t.rev };
+  const age = ageOf(profile);
+  const adj = AGE_ADJUST_PER_DECADE[t.id];
+  if (age != null && adj && age >= 30) {
+    const decades = Math.floor((age - 30) / 10);
+    good = Math.round((good + adj * decades) * 10) / 10;
+    mid = Math.round((mid + adj * decades) * 10) / 10;
+  }
+  return { good, mid, rev: t.rev };
 }
 
 function statusOf(t, value, profile) {
@@ -1831,6 +1857,8 @@ function renderLastSession() {
       } else if (id === 'nutrition_score') {
         const lv = nutritionLevel(v);
         badge = h('span', { class: `badge ${lv.key}` }, lv.short);
+      } else if (id === 'weight') {
+        badge = imcBadge(v, getProfile());
       } else {
         // Badge de statut générique pour TOUTE valeur avec repères applicables (tous tests, dont Ruffier/Dickson)
         const st = statusOf(t, v, getProfile());
@@ -1881,6 +1909,17 @@ document.addEventListener('click', async e => {
   renderDashboard();
   renderLastSession();
 });
+
+// Badge de statut du poids selon l'IMC calculé (OMS : 18,5–24,9 normal · 25–29,9 surpoids · ≥ 30 obésité · < 18,5 insuffisance)
+function imcBadge(weight, profile) {
+  const hgt = profile?.height;
+  if (!weight || !hgt || hgt < 100) return null;
+  const imc = weight / (hgt / 100) ** 2;
+  const label = `IMC ${imc.toFixed(1)}`;
+  if (imc >= 18.5 && imc < 25) return h('span', { class: 'badge good', text: `🟢 ${label}` });
+  if (imc < 30) return h('span', { class: 'badge mid', text: `🟠 ${label}` });
+  return h('span', { class: 'badge low', text: `🔴 ${label}` });
+}
 
 // Couleur du delta de poids selon la trajectoire IMC
 // vert = se rapproche de la zone saine [18.5, 25], rouge = s'en éloigne, gris = stable ou taille inconnue
@@ -1983,8 +2022,9 @@ $('#edit-delete').addEventListener('click', async () => {
 
 // ---------- Session ----------
 const chronoBtns = ['plank', 'balance_open', 'balance_closed', 'wall_sit'];
-// Tests d'équilibre : le chrono démarre automatiquement après un compte à rebours de 3 s (bip sonore)
-const COUNTDOWN_BEFORE_CHRONO = ['balance_open', 'balance_closed'];
+// Compte à rebours (bip sonore) avant le démarrage auto du chrono, en secondes par test :
+// équilibre 3 s ; gainage planche (11) et chaise murale (12) 5 s
+const CHRONO_COUNTDOWN_S = { balance_open: 3, balance_closed: 3, plank: 5, wall_sit: 5 };
 // Méthodes du test escalier : 1 = pouls à 1 min (3 min), 2 = marches en 60 s, 3 = 4 étages chronométrés
 // Méthodes cardio proposées : escalier (pouls à 1 min) ou test de Ruffier-Dickson
 const STAIR_METHODS = ['stair_pulse', 'ruffier'];
@@ -3889,15 +3929,16 @@ function openChrono(targetId) {
   $('#chrono').classList.remove('hidden');
   // Si le timer est aussi ouvert, on le décale au-dessus du chrono
   if (!$('#timer').classList.contains('hidden')) $('#timer').classList.add('above-chrono');
-  // Tests d'équilibre : compte à rebours de 3 s avec bip avant le démarrage auto du chrono
-  if (COUNTDOWN_BEFORE_CHRONO.includes(targetId)) startChronoCountdown();
+  // Compte à rebours avec bip avant le démarrage auto du chrono (3 s équilibre, 5 s tests 11/12)
+  const cd = CHRONO_COUNTDOWN_S[targetId];
+  if (cd) startChronoCountdown(cd);
 }
-// Compte à rebours de 3 s (bip à chaque seconde) puis démarrage automatique du chrono.
+// Compte à rebours (bip à chaque seconde) puis démarrage automatique du chrono.
 // Annulé si l'utilisateur ferme le chrono ou appuie sur Échap pendant le décompte.
 let chronoCountdownTimer = null;
-function startChronoCountdown() {
+function startChronoCountdown(seconds = 3) {
   cancelChronoCountdown();
-  let remaining = 3;
+  let remaining = seconds;
   const disp = $('#chrono-display');
   const btn = $('#chrono-startstop');
   btn.disabled = true;
