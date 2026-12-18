@@ -32,6 +32,22 @@ Si rev = false (plus haut = mieux) : value ≥ good → 🟢 bon · value ≥ mi
 
 Les seuils sexe (`t.gender.H` / `t.gender.F`) remplacent `good`/`mid` quand `profile.sex` est connu.
 
+### 1.1b Ajustements liés à l'âge
+
+Quand l'année de naissance est renseignée, les seuils des tests dont la norme dépend
+fortement de l'âge sont abaissés **par décennie après 30 ans** (déclin ~5–10 %/décennie :
+tables ACSM / Cooper 1982 pour la capacité aérobie ; normes d'équilibre unipodal de
+Shumway-Cook & Woollacott) : **VO2max −2 ml/kg/min, VMA −0,5 km/h, Cooper −150 m,
+équilibre yeux ouverts −5 s, yeux fermés −2 s** par décennie. Sans année de naissance,
+les seuils de base (sexe) s'appliquent tels quels.
+
+Audit des autres repères (stables en âge chez l'adulte, consensus ESC/ESH, OMS/IDF, NSF,
+protocoles fonctionnels usuels) : FC de repos ≤ 60/≤ 70 bpm, PA < 120/80 et 130–139/85–89
+(ESC/ESH 2018/2023), tour de taille ≥ 94/102 cm H et ≥ 80/88 cm F (IDF/OMS),
+IPAQ ≥ 600 MET-min/sem (OMS 2020), sommeil 7–9 h (NSF 18–64 ans), force (préhension,
+pompes), gainage, chaise murale, Ruffier-Dickson — **valeurs conservées, conformes aux
+consensus ; seuls les 5 tests cardio/équilibre ci-dessus sont ajustés à l'âge**.
+
 ### 1.2 Points de statut — `SCORE_PTS`
 
 | Statut | Points |
