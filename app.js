@@ -4853,6 +4853,8 @@ function parseImportCsv(text) {
 
 // Parse CSV simple (gère les guillemets "..." avec ; ou , comme séparateur)
 function parseCsvGeneric(text) {
+  // Retire le BOM UTF-8 (\uFEFF) qui pollue le premier en-tête de colonne
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
   const rows = [];
   let row = [], field = '', inQuotes = false;
   for (let i = 0; i < text.length; i++) {
@@ -4892,7 +4894,7 @@ const GARMIN_COL_MAP = {
   avgHr: ['avghr', 'averageheartrate', 'hrmean', 'fcmoyenne', 'fcmoy', 'avgheartrate', 'averagehr', 'meanhr'],
   maxHr: ['maxhr', 'maximumheartrate', 'hrmax', 'fcmax', 'maxheartrate', 'maximumhr'],
   minHr: ['minhr', 'minimumheartrate', 'hrmin', 'fcmin', 'minheartrate', 'minimumhr'],
-  restingHr: ['restinghr', 'restingheartrate', 'fcde repos', 'fcrepos', 'restingheartrate', 'rhr'],
+  restingHr: ['restinghr', 'restingheartrate', 'fcde repos', 'fcrepos', 'restingheartrate', 'rhr', 'frequencecardiaqueaurepos', 'frequencecardiaquerepos', 'fcaurepos', 'fcau repos', 'pulserepos', 'pulsau repos'],
   steps: ['steps', 'stepcount', 'pas', 'nombredepas', 'totalsteps', 'dailysteps', 'step'],
   sleepHours: ['sleephours', 'sleeptime', 'dureedesommeil', 'sommeil', 'sleeptotal', 'dureesommeil', 'sleep', 'sleepduration', 'totalsleep', 'sleepseconds', 'durationseconds', 'sleeptimeseconds'],
   sleepScore: ['sleepscore', 'scoresommeil', 'sleepqualityscore'],
@@ -4970,6 +4972,16 @@ function parseGarminCsv(text) {
   const rows = parseCsvGeneric(text);
   if (!rows.length) return { sessions: [] };
   const idx = buildColIndex(rows[0]);
+
+  // Fallback : si aucune colonne date n'est reconnue par l'en-tête (ex. en-tête vide
+  // après suppression du BOM), on détecte la colonne date en scannant les données :
+  // la première colonne dont les valeurs sont parsables comme dates.
+  if (idx.date == null && rows.length > 1) {
+    const firstDataRow = rows[1];
+    for (let c = 0; c < firstDataRow.length; c++) {
+      if (parseGarminDate(firstDataRow[c]) != null) { idx.date = c; break; }
+    }
+  }
   if (idx.date == null) return { sessions: [] }; // pas de colonne date reconnue (idx.date = 0 est valide)
 
   // Détection d'un export Sommeil Garmin : présence de colonnes spécifiques

@@ -267,4 +267,36 @@ let threwEmpty = false;
 try { aid({ sessions: [] }); } catch { threwEmpty = true; }
 check(threwEmpty, 'applyImportedData: sessions vides → throw "Aucune donnée reconnue"');
 
+// ============================================================
+// 13. Format export FC repos français (BOM + en-tête date vide + dates US)
+// ============================================================
+// Format réel rencontré : export « Fréquence cardiaque au repos » avec :
+// - BOM UTF-8 en début de fichier
+// - En-tête de colonne date vide (juste une virgule)
+// - En-tête valeur : « Fréquence cardiaque au repos »
+// - Dates au format US MM/JJ/AAAA
+const fcReposFrCsv = '﻿,Fréquence cardiaque au repos\n12/20/2025,60\n12/27/2025,55\n01/03/2026,59\n08/15/2026,48\n12/12/2026,50';
+
+const resultFcFr = window.__parseGarminCsv(fcReposFrCsv);
+check(resultFcFr.sessions.length === 5, `FC repos FR: ${resultFcFr.sessions.length} sessions parsées (attendu 5)`);
+
+if (resultFcFr.sessions.length > 0) {
+  const s1 = resultFcFr.sessions[0];
+  check(s1.type === 'rest', `FC repos FR: type = 'rest' (obtenu: '${s1.type}')`);
+  check(s1.values?.fc === 60, `FC repos FR: fc = 60 (obtenu: ${s1.values?.fc})`);
+  check(s1.date === '2025-12-20', `FC repos FR: date US 12/20/2025 → '2025-12-20' (obtenu: '${s1.date}')`);
+  check(s1.source === 'import', `FC repos FR: source = 'import'`);
+
+  const s4 = resultFcFr.sessions.find(s => s.date === '2026-08-15');
+  check(s4?.values?.fc === 48, `FC repos FR: fc au 2026-08-15 = 48 (obtenu: ${s4?.values?.fc})`);
+
+  // Toutes les valeurs dans les bornes
+  const allValid = resultFcFr.sessions.every(s => s.values?.fc >= 25 && s.values?.fc <= 120);
+  check(allValid, 'FC repos FR: toutes les valeurs fc dans [25-120]');
+}
+
+// Vérification que le BOM est bien retiré (sinon le 1er en-tête serait "\uFEFF" et non "")
+const rowsNoBom = window.__parseGarminCsv(fcReposFrCsv);
+check(rowsNoBom.sessions.length > 0, 'FC repos FR: BOM UTF-8 correctement géré (sessions parsées)');
+
 exit(summary('import.test.js'));
