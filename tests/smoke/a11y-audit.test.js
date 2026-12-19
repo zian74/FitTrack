@@ -227,7 +227,7 @@ check(document.querySelectorAll('[role="status"], [aria-live]').length >= 2,
 
 // ============ 4. Service Worker : cache bumpé ============
 const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-check(/fittrack-v99/.test(sw), "Service Worker : cache fittrack-v99 (bump après fix import Garmin Connect)");
+check(/fittrack-v100/.test(sw), "Service Worker : cache fittrack-v100 (bump après fix import FC repos FR/BOM)");
 
 summary('a11y-audit');
 exit(true);
