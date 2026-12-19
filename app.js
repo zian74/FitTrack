@@ -4971,13 +4971,39 @@ function parseGarminNumber(raw) {
 function parseGarminCsv(text) {
   const rows = parseCsvGeneric(text);
   if (!rows.length) return { sessions: [] };
-  const idx = buildColIndex(rows[0]);
+
+  // Trouve la vraie ligne d'en-tête : certaines exports Garmin ont une ligne de
+  // titre avant l'en-tête (ex. « Minutes intensives » puis « ,Réel,Valeur »).
+  // Stratégie : la ligne d'en-tête est celle dont la ligne SUIVANTE contient des
+  // dates parsables. On préfère une ligne avec des colonnes reconnues, mais on
+  // accepte aussi une ligne sans colonnes reconnues si le contexte le justifie.
+  let headerRowIdx = 0;
+  for (let r = 0; r < Math.min(rows.length - 1, 5); r++) {
+    const nextRowHasDate = rows[r + 1] && rows[r + 1].some(c => parseGarminDate(c) != null);
+    if (!nextRowHasDate) continue;
+
+    const candidateIdx = buildColIndex(rows[r]);
+    const hasRecognizedCol = Object.keys(candidateIdx).length > 0;
+    const currentRowHasDate = rows[r].some(c => parseGarminDate(c) != null);
+
+    // Si la ligne courante contient déjà une date, c'est une ligne de données,
+    // pas un en-tête → on continue à chercher.
+    if (currentRowHasDate) continue;
+
+    // La ligne suivante a des dates et la courante n'en a pas → c'est l'en-tête.
+    // On la prend même sans colonnes reconnues (ex. « ,Réel,Valeur »).
+    headerRowIdx = r;
+    break;
+  }
+
+  const idx = buildColIndex(rows[headerRowIdx]);
+  const dataStartRow = headerRowIdx + 1;
 
   // Fallback : si aucune colonne date n'est reconnue par l'en-tête (ex. en-tête vide
   // après suppression du BOM), on détecte la colonne date en scannant les données :
   // la première colonne dont les valeurs sont parsables comme dates.
-  if (idx.date == null && rows.length > 1) {
-    const firstDataRow = rows[1];
+  if (idx.date == null && rows.length > dataStartRow) {
+    const firstDataRow = rows[dataStartRow];
     for (let c = 0; c < firstDataRow.length; c++) {
       if (parseGarminDate(firstDataRow[c]) != null) { idx.date = c; break; }
     }
@@ -4987,7 +5013,7 @@ function parseGarminCsv(text) {
   // Détection d'un export Sommeil Garmin : présence de colonnes spécifiques
   // (Sleep Score, Awake, Light, Deep, REM). Dans ce cas, une colonne « Duration »
   // désigne la durée de sommeil, pas une durée d'activité → remapping.
-  const header = rows[0].map(normCol);
+  const header = rows[headerRowIdx].map(normCol);
   const isSleepExport = idx.sleepScore != null
     || header.some(h => ['awake', 'eveil', 'light', 'leger', 'deep', 'profond', 'rem'].includes(h));
   if (isSleepExport && idx.sleepHours == null && idx.durationMin != null) {
@@ -4995,10 +5021,40 @@ function parseGarminCsv(text) {
     delete idx.durationMin;
   }
 
+  // Détection du sens de la colonne « Réel » selon le contexte du fichier.
+  // « Réel » peut être : pas (Pas.csv), minutes intenses (Minutes intensives.csv),
+  // ou FC repos. On utilise le titre du fichier / les autres colonnes pour décider.
+  const headerNorm = rows[headerRowIdx].map(normCol);
+  const reelColIdx = headerNorm.indexOf('reel');
+  if (reelColIdx >= 0) {
+    // Contexte « pas » : le fichier ne contient que date + réel (2 colonnes)
+    const isStepsContext = headerNorm.length <= 2 && !idx.calories && !idx.restingHr && !idx.avgHr;
+    // Contexte « minutes intenses » : présence d'une colonne « Valeur » (objectif)
+    const hasValeurCol = headerNorm.includes('valeur') || headerNorm.includes('objectif') || headerNorm.includes('goal');
+    // Contexte « calories » : présence de colonnes calories
+    const isCaloriesContext = headerNorm.some(h => h.includes('calorie'));
+
+    if (isCaloriesContext) {
+      // « Réel » dans un contexte calories = calories actives
+      if (idx.calories == null) idx.calories = reelColIdx;
+    } else if (hasValeurCol) {
+      // « Réel » + « Valeur » = minutes intenses réelles vs objectif
+      // On stocke dans un champ dédié pour conversion IPAQ
+      idx.intenseMin = reelColIdx;
+    } else if (isStepsContext || idx.steps == null) {
+      // Par défaut dans un export à 2 colonnes, « Réel » = pas
+      if (idx.steps == null) idx.steps = reelColIdx;
+    }
+  }
+
+  // Mapping « Calories actives » → calories
+  const calActivesIdx = headerNorm.findIndex(h => h === 'caloriesactives' || h === 'activecalories' || h === 'caloriesactives');
+  if (calActivesIdx >= 0 && idx.calories == null) idx.calories = calActivesIdx;
+
   const sessions = [];
   const byDate = new Map(); // agrégation par jour
 
-  for (let r = 1; r < rows.length; r++) {
+  for (let r = dataStartRow; r < rows.length; r++) {
     const cols = rows[r];
     const date = parseGarminDate(cols[idx.date]);
     if (!date) continue;
@@ -5015,6 +5071,7 @@ function parseGarminCsv(text) {
       steps: parseGarminNumber(get('steps')),
       sleepHours: parseGarminNumber(get('sleepHours')),
       sleepScore: parseGarminNumber(get('sleepScore')),
+      intenseMin: parseGarminNumber(get('intenseMin')),
     };
     if (!byDate.has(date)) byDate.set(date, []);
     byDate.get(date).push(rec);
@@ -5062,9 +5119,21 @@ function parseGarminCsv(text) {
     // Approximation : 100 pas/min = marche modérée. Activités avec FC avg > 120 = intense.
     let metMin = 0;
     for (const r of recs) {
+      // Minutes intenses déclarées directement par la montre (export « Minutes intensives »)
+      // Garmin : 1 min intense = 2 min modérées dans son compteur, mais pour IPAQ on
+      // utilise le barème standard : 8 MET × min intense.
+      if (r.intenseMin != null && r.intenseMin > 0) {
+        metMin += 8 * r.intenseMin;
+        continue; // ne pas double-compter avec les autres méthodes
+      }
       if (r.steps && r.durationMin) {
         const pasParMin = r.steps / r.durationMin;
         if (pasParMin >= 90) metMin += 3.3 * r.durationMin; // marche
+      } else if (r.steps && !r.durationMin) {
+        // Pas sans durée (export « Pas » hebdomadaire) : estimation par allure
+        // standard de marche (~100 pas/min) → minutes de marche = pas / 100
+        // IPAQ = 3,3 MET × minutes de marche
+        metMin += 3.3 * (r.steps / 100);
       }
       if (r.durationMin && r.avgHr) {
         if (r.avgHr >= 130) metMin += 8 * r.durationMin;      // intense
@@ -5076,6 +5145,11 @@ function parseGarminCsv(text) {
         // Sans FC ni calories : estimation par distance (course ~1 kcal/km/kg, 70 kg)
         const kcalEstim = r.distanceKm * 70;
         metMin += Math.max(0, (kcalEstim / 7) - 1) * r.durationMin * 0.5;
+      } else if (r.calories && !r.durationMin) {
+        // Calories actives sans durée (export « Calories ») : estimation directe
+        // 1 MET = 1 kcal/kg/h → MET-min = kcal × 60 / poids (70 kg par défaut)
+        // On ne compte que les calories actives (au-dessus du métabolisme de base)
+        metMin += r.calories * 60 / 70;
       }
     }
     if (metMin > 0) values.ipaq = Math.round(metMin);
@@ -5197,15 +5271,108 @@ function parseWatchFile(text, filename) {
     return parseGpx(text);
   }
   if (name.endsWith('.csv') || head.includes(';') || head.includes(',')) {
-    // Essaie d'abord le parseur Garmin, fallback sur le parseur FitTrack existant
+    // Essaie d'abord le parseur Garmin / clé-valeur montre
     const garmin = parseGarminCsv(text);
     if (garmin.sessions.length) return garmin;
-    return { sessions: parseImportCsv(text).sessions || [] };
+    const kv = parseWatchKeyValue(text);
+    if (kv.sessions.length) return kv;
+    // Fallback sur le parseur FitTrack UNIQUEMENT si le CSV ressemble à un export
+    // FitTrack (en-tête avec « date » et « type » reconnues). Sinon, ne rien retourner
+    // plutôt que de créer des sessions poubelles.
+    const fittrack = parseImportCsv(text);
+    const validSessions = (fittrack.sessions || []).filter(s =>
+      s && s.date && /^\d{4}-\d{2}-\d{2}$/.test(s.date) &&
+      s.type && GROUP_LABELS[s.type] &&
+      s.values && Object.keys(s.values).length > 0
+    );
+    if (validSessions.length) return { sessions: validSessions };
+    return { sessions: [] };
   }
   if (name.endsWith('.json')) {
     return JSON.parse(text);
   }
   throw new Error('Format non reconnu (attendu : CSV, TCX, GPX, JSON).');
+}
+
+// Parse un rapport montre au format clé-valeur (ex. rapport de sommeil Garmin
+// « Score de sommeil 1 jour ») : lignes « Clé,Valeur » sans en-tête de colonnes.
+// Extrait date, durée de sommeil, score de sommeil et FC de repos.
+function parseWatchKeyValue(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const kv = {};
+  for (const line of lines) {
+    const parts = line.split(',').map(p => p.trim());
+    if (parts.length >= 2 && parts[0] && parts[1]) {
+      const key = normCol(parts[0]);
+      if (!kv[key]) kv[key] = parts.slice(1).join(',').trim();
+    }
+  }
+
+  const values = {};
+  let date = null;
+
+  // Date : cherchez une valeur au format date dans les clés connues
+  for (const key of ['date', 'datedu rapport', 'jour']) {
+    if (kv[key]) { date = parseGarminDate(kv[key]); if (date) break; }
+  }
+  // Fallback : scanner toutes les valeurs pour une date
+  if (!date) {
+    for (const v of Object.values(kv)) {
+      date = parseGarminDate(v);
+      if (date) break;
+    }
+  }
+  if (!date) return { sessions: [] };
+
+  // Durée du sommeil : « 7h 37m », « 7:37 », « 7.5 », « 27000 » (secondes)
+  const sleepDurRaw = kv['dureedusommeil'] || kv['dureedusommeil'] || kv['sleeptim'] || kv['dureedusommeil'];
+  if (sleepDurRaw) {
+    let hours = null;
+    const hmMatch = sleepDurRaw.match(/(\d+)\s*h\s*(\d+)?\s*m?/i);
+    if (hmMatch) {
+      hours = parseInt(hmMatch[1], 10) + (parseInt(hmMatch[2] || '0', 10) / 60);
+    } else {
+      const num = parseGarminNumber(sleepDurRaw);
+      if (num != null) {
+        if (num > 1440) hours = num / 3600;       // secondes
+        else if (num > 24) hours = num / 60;      // minutes
+        else hours = num;                          // heures
+      }
+    }
+    if (hours != null && hours > 0 && hours <= 24) {
+      values.sleep_hours = Math.round(hours * 10) / 10;
+    }
+  }
+
+  // Score de sommeil : valeur numérique 0-100
+  const sleepScoreRaw = kv['scoredesommeil'] || kv['sleepscore'] || kv['scoresommeil'];
+  if (sleepScoreRaw) {
+    const score = parseGarminNumber(sleepScoreRaw);
+    if (score != null && score >= 0 && score <= 100) {
+      values.sleep_score = Math.round(score);
+    }
+  }
+
+  // FC au repos : « 53 bpm », « 53 »
+  const restingHrRaw = kv['frequencecardiaqueaurepos'] || kv['frequencecardiaquerepos'] || kv['restinghr'] || kv['fcrepos'] || kv['fcaurepos'];
+  if (restingHrRaw) {
+    const hr = parseGarminNumber(String(restingHrRaw).replace(/\s*bpm\s*/i, ''));
+    if (hr != null && hr >= 25 && hr <= 120) {
+      values.fc = Math.round(hr);
+    }
+  }
+
+  // FC moyenne nocturne : ne pas utiliser comme FC de repos (différent)
+  // On l'ignore délibérément.
+
+  if (Object.keys(values).length === 0) return { sessions: [] };
+
+  // Type de session : sommeil si données sommeil, sinon repos si FC
+  let type = 'rest';
+  if (values.sleep_hours != null || values.sleep_score != null) type = 'sleep';
+
+  return { sessions: [{ date, type, values, source: 'import' }] };
 }
 
 // Nettoie les sessions d'un résultat de parse montre (retire les champs internes _xxx)

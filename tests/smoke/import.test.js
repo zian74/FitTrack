@@ -299,4 +299,92 @@ if (resultFcFr.sessions.length > 0) {
 const rowsNoBom = window.__parseGarminCsv(fcReposFrCsv);
 check(rowsNoBom.sessions.length > 0, 'FC repos FR: BOM UTF-8 correctement géré (sessions parsées)');
 
+// ============================================================
+// 14. Minutes intensives : ligne de titre + colonnes Réel/Valeur
+// ============================================================
+const minutesIntensivesCsv = '﻿Minutes intensives\n,Réel,Valeur\n2025-12-22,71,150\n2025-12-29,195,150\n2026-01-05,65,150';
+
+const resultMI = window.__parseGarminCsv(minutesIntensivesCsv);
+check(resultMI.sessions.length === 3, `Minutes intensives: ${resultMI.sessions.length} sessions (attendu 3)`);
+
+if (resultMI.sessions.length > 0) {
+  const s1 = resultMI.sessions[0];
+  check(s1.type === 'activity', `Minutes intensives: type = 'activity' (obtenu: '${s1.type}')`);
+  check(s1.values?.ipaq === 568, `Minutes intensives: ipaq = 568 (8×71, obtenu: ${s1.values?.ipaq})`);
+  check(s1.date === '2025-12-22', `Minutes intensives: date = '2025-12-22' (obtenu: '${s1.date}')`);
+
+  const s2 = resultMI.sessions.find(s => s.date === '2025-12-29');
+  check(s2?.values?.ipaq === 1560, `Minutes intensives: ipaq = 1560 (8×195, obtenu: ${s2?.values?.ipaq})`);
+}
+
+// ============================================================
+// 15. Sommeil clé-valeur : rapport jour Garmin
+// ============================================================
+const sommeilKVCsv = '﻿Score de sommeil 1 jour,\nDate,2026-12-18\nDurée du sommeil,7h 37m\nScore de sommeil,86\nQualité,Bon\n\nFacteurs de score de sommeil,\nDurée du sommeil,7h 37m\nFréquence cardiaque au repos,53 bpm';
+
+// parseGarminCsv ne doit PAS parser ce format (ce n'est pas un tableau)
+const resultSommeilGarmin = window.__parseGarminCsv(sommeilKVCsv);
+check(resultSommeilGarmin.sessions.length === 0, 'Sommeil KV: parseGarminCsv retourne 0 (format non tabulaire)');
+
+// parseWatchFile doit utiliser le parseur clé-valeur
+const resultSommeilWF = window.__parseWatchFile(sommeilKVCsv, 'Sommeil.csv');
+check(resultSommeilWF.sessions.length === 1, `Sommeil KV: parseWatchFile → ${resultSommeilWF.sessions.length} session (attendu 1)`);
+
+if (resultSommeilWF.sessions.length > 0) {
+  const s = resultSommeilWF.sessions[0];
+  check(s.type === 'sleep', `Sommeil KV: type = 'sleep' (obtenu: '${s.type}')`);
+  check(s.date === '2026-12-18', `Sommeil KV: date = '2026-12-18' (obtenu: '${s.date}')`);
+  check(s.values?.sleep_score === 86, `Sommeil KV: sleep_score = 86 (obtenu: ${s.values?.sleep_score})`);
+  check(s.values?.fc === 53, `Sommeil KV: fc = 53 (obtenu: ${s.values?.fc})`);
+  check(s.values?.sleep_hours != null && s.values.sleep_hours > 7 && s.values.sleep_hours < 8,
+    `Sommeil KV: sleep_hours ~7.6 (obtenu: ${s.values?.sleep_hours})`);
+  check(s.source === 'import', `Sommeil KV: source = 'import'`);
+}
+
+// ============================================================
+// 16. Pas.csv : colonne « Réel » → steps → IPAQ
+// ============================================================
+const pasCsv = '﻿,Réel\n12/20/2025,27333\n12/27/2025,30003\n01/03/2026,34684';
+
+const resultPas = window.__parseGarminCsv(pasCsv);
+check(resultPas.sessions.length === 3, `Pas: ${resultPas.sessions.length} sessions (attendu 3)`);
+
+if (resultPas.sessions.length > 0) {
+  const s1 = resultPas.sessions[0];
+  check(s1.type === 'activity', `Pas: type = 'activity' (obtenu: '${s1.type}')`);
+  check(s1.values?.ipaq != null && s1.values.ipaq > 0, `Pas: ipaq estimé (${s1.values?.ipaq})`);
+  // 27333 pas → 3.3 × 27333/100 ≈ 902 MET-min
+  check(s1.values?.ipaq === 902, `Pas: ipaq = 902 (3.3×27333/100, obtenu: ${s1.values?.ipaq})`);
+  check(s1.date === '2025-12-20', `Pas: date US convertie = '2025-12-20' (obtenu: '${s1.date}')`);
+}
+
+// ============================================================
+// 17. Calories.csv : « Calories actives » → calories → IPAQ
+// ============================================================
+const caloriesCsv = '﻿,Calories actives,Calories au repos,Total\n12/20/2025,818,14189,15007\n12/27/2025,1495,14177,15672';
+
+const resultCal = window.__parseGarminCsv(caloriesCsv);
+check(resultCal.sessions.length === 2, `Calories: ${resultCal.sessions.length} sessions (attendu 2)`);
+
+if (resultCal.sessions.length > 0) {
+  const s1 = resultCal.sessions[0];
+  check(s1.type === 'activity', `Calories: type = 'activity' (obtenu: '${s1.type}')`);
+  check(s1.values?.ipaq != null && s1.values.ipaq > 0, `Calories: ipaq estimé (${s1.values?.ipaq})`);
+  // 818 kcal actives → 818 × 60/70 ≈ 701 MET-min
+  check(s1.values?.ipaq === 701, `Calories: ipaq = 701 (818×60/70, obtenu: ${s1.values?.ipaq})`);
+}
+
+// ============================================================
+// 18. Fallback : pas de sessions poubelles pour formats inconnus
+// ============================================================
+// Un CSV qui n'est ni Garmin ni FitTrack ne doit créer AUCUNE session
+const garbageCsv = 'foo,bar,baz\n1,2,3\n4,5,6';
+const resultGarbage = window.__parseWatchFile(garbageCsv, 'unknown.csv');
+check(resultGarbage.sessions.length === 0, `Fallback: CSV inconnu → 0 session (obtenu: ${resultGarbage.sessions.length}), pas de sessions poubelles`);
+
+// Vérifions aussi que les sessions du fallback sont validées
+const randomDataCsv = 'random,data,here\nabc,def,ghi';
+const resultRandom = window.__parseWatchFile(randomDataCsv, 'random.csv');
+check(resultRandom.sessions.length === 0, `Fallback: données aléatoires → 0 session (obtenu: ${resultRandom.sessions.length})`);
+
 exit(summary('import.test.js'));

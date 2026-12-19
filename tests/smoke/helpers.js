@@ -25,7 +25,7 @@ function loadApp() {
   window.matchMedia = window.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }));
 
   // Expose les const du scope script (jsdom : const/let ne fuient pas sur window)
-  window.eval(js + '\n;window.__TESTS = TESTS; window.__STATIC_INFOS = STATIC_INFOS; window.__byId = byId; window.__store = store; window.__statusOf = statusOf; window.__IFG_DIMENSIONS = IFG_DIMENSIONS; window.__parseGarminCsv = parseGarminCsv; window.__parseGarminNumber = parseGarminNumber; window.__parseGarminDate = parseGarminDate; window.__parseWatchFile = parseWatchFile; window.__parseTcx = parseTcx; window.__parseGpx = parseGpx; window.__buildColIndex = buildColIndex; window.__normCol = normCol; window.__cleanWatchSessions = cleanWatchSessions; window.__applyImportedData = applyImportedData; window.__getSessions = getSessions;');
+  window.eval(js + '\n;window.__TESTS = TESTS; window.__STATIC_INFOS = STATIC_INFOS; window.__byId = byId; window.__store = store; window.__statusOf = statusOf; window.__IFG_DIMENSIONS = IFG_DIMENSIONS; window.__parseGarminCsv = parseGarminCsv; window.__parseGarminNumber = parseGarminNumber; window.__parseGarminDate = parseGarminDate; window.__parseWatchFile = parseWatchFile; window.__parseWatchKeyValue = parseWatchKeyValue; window.__parseTcx = parseTcx; window.__parseGpx = parseGpx; window.__buildColIndex = buildColIndex; window.__normCol = normCol; window.__cleanWatchSessions = cleanWatchSessions; window.__applyImportedData = applyImportedData; window.__getSessions = getSessions;');
 
   return { window, document, dom, js, html };
 }
