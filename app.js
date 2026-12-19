@@ -4884,19 +4884,20 @@ function normCol(name) {
 
 // Synonymes de colonnes Garmin Connect / génériques → champ interne
 const GARMIN_COL_MAP = {
-  date: ['date', 'starttime', 'starttimelocal', 'datetime', 'jour', 'day', 'activitydate'],
-  type: ['activitytype', 'type', 'sport', 'activite', 'activity'],
-  distanceKm: ['distance', 'distancekm', 'distancekilometers', 'distancem', 'distanceenkm'],
-  calories: ['calories', 'kcal', 'cal', 'energy', 'depense'],
-  durationMin: ['duration', 'durationmin', 'duree', 'dureemin', 'temps', 'elapsedtime', 'movingtime'],
-  avgHr: ['avghr', 'averageheartrate', 'hrmean', 'fcmoyenne', 'fcmoy', 'avgheart rate'],
-  maxHr: ['maxhr', 'maximumheartrate', 'hrmax', 'fcmax', 'maxheart rate'],
-  minHr: ['minhr', 'minimumheartrate', 'hrmin', 'fcmin'],
-  restingHr: ['restinghr', 'restingheartrate', 'fcde repos', 'fc repos', 'resting heart rate'],
-  steps: ['steps', 'stepcount', 'pas', 'nombredepas', 'total steps'],
-  sleepHours: ['sleephours', 'sleeptime', 'dureedesommeil', 'sommeil', 'sleeptotal', 'duree sommeil', 'sleep'],
-  avgSpeed: ['avgspeed', 'averagespeed', 'vitessemoyenne'],
-  elevation: ['elevationgain', 'totalascent', 'denivele', 'elevation', 'ascension'],
+  date: ['date', 'starttime', 'starttimelocal', 'datetime', 'jour', 'day', 'activitydate', 'datedebut', 'start'],
+  type: ['activitytype', 'type', 'sport', 'activite', 'activity', 'activitytypekey'],
+  distanceKm: ['distance', 'distancekm', 'distancekilometers', 'distancem', 'distanceenkm', 'distancemiles'],
+  calories: ['calories', 'kcal', 'cal', 'energy', 'depense', 'activekilocalories', 'bmrkilocalories', 'totalkilocalories'],
+  durationMin: ['duration', 'durationmin', 'duree', 'dureemin', 'temps', 'elapsedtime', 'movingtime', 'time', 'movingduration', 'totalduration', 'activityduration'],
+  avgHr: ['avghr', 'averageheartrate', 'hrmean', 'fcmoyenne', 'fcmoy', 'avgheartrate', 'averagehr', 'meanhr'],
+  maxHr: ['maxhr', 'maximumheartrate', 'hrmax', 'fcmax', 'maxheartrate', 'maximumhr'],
+  minHr: ['minhr', 'minimumheartrate', 'hrmin', 'fcmin', 'minheartrate', 'minimumhr'],
+  restingHr: ['restinghr', 'restingheartrate', 'fcde repos', 'fcrepos', 'restingheartrate', 'rhr'],
+  steps: ['steps', 'stepcount', 'pas', 'nombredepas', 'totalsteps', 'dailysteps', 'step'],
+  sleepHours: ['sleephours', 'sleeptime', 'dureedesommeil', 'sommeil', 'sleeptotal', 'dureesommeil', 'sleep', 'sleepduration', 'totalsleep', 'sleepseconds', 'durationseconds', 'sleeptimeseconds'],
+  sleepScore: ['sleepscore', 'scoresommeil', 'sleepqualityscore'],
+  avgSpeed: ['avgspeed', 'averagespeed', 'vitessemoyenne', 'averagepace'],
+  elevation: ['elevationgain', 'totalascent', 'denivele', 'elevation', 'ascension', 'elevationgainmeters'],
 };
 
 // Construit l'index colonne → champ interne à partir d'une ligne d'en-tête
@@ -4941,8 +4942,25 @@ function parseGarminNumber(raw) {
     const h = parseInt(dur[1] || '0', 10), m = parseInt(dur[2], 10), sec = parseInt(dur[3], 10);
     return Math.round((h * 60 + m + sec / 60) * 100) / 100;
   }
-  // Nombre avec séparateur décimal , ou . (gère "1,234.56" et "1 234,56")
-  const cleaned = s.replace(/\s/g, '').replace(/,/g, '.');
+  // Nombre avec séparateurs : gère "1,234.56" (US), "1 234,56" (FR), "1234.56", "1234,56"
+  let cleaned = s.replace(/\s/g, '');
+  // Si les deux , et . sont présents : le dernier est le séparateur décimal
+  const lastComma = cleaned.lastIndexOf(',');
+  const lastDot = cleaned.lastIndexOf('.');
+  if (lastComma > -1 && lastDot > -1) {
+    if (lastComma > lastDot) {
+      // Format FR : 1.234,56 → 1234.56
+      cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+    } else {
+      // Format US : 1,234.56 → 1234.56
+      cleaned = cleaned.replace(/,/g, '');
+    }
+  } else if (lastComma > -1) {
+    // Seulement des virgules : si une seule et suivie de 1-2 chiffres → décimale, sinon milliers
+    const parts = cleaned.split(',');
+    if (parts.length === 2 && parts[1].length <= 2) cleaned = cleaned.replace(',', '.');
+    else cleaned = cleaned.replace(/,/g, '');
+  }
   const n = parseFloat(cleaned);
   return isNaN(n) ? null : n;
 }
@@ -4953,6 +4971,18 @@ function parseGarminCsv(text) {
   if (!rows.length) return { sessions: [] };
   const idx = buildColIndex(rows[0]);
   if (idx.date == null) return { sessions: [] }; // pas de colonne date reconnue (idx.date = 0 est valide)
+
+  // Détection d'un export Sommeil Garmin : présence de colonnes spécifiques
+  // (Sleep Score, Awake, Light, Deep, REM). Dans ce cas, une colonne « Duration »
+  // désigne la durée de sommeil, pas une durée d'activité → remapping.
+  const header = rows[0].map(normCol);
+  const isSleepExport = idx.sleepScore != null
+    || header.some(h => ['awake', 'eveil', 'light', 'leger', 'deep', 'profond', 'rem'].includes(h));
+  if (isSleepExport && idx.sleepHours == null && idx.durationMin != null) {
+    idx.sleepHours = idx.durationMin;
+    delete idx.durationMin;
+  }
+
   const sessions = [];
   const byDate = new Map(); // agrégation par jour
 
@@ -4972,6 +5002,7 @@ function parseGarminCsv(text) {
       restingHr: parseGarminNumber(get('restingHr')),
       steps: parseGarminNumber(get('steps')),
       sleepHours: parseGarminNumber(get('sleepHours')),
+      sleepScore: parseGarminNumber(get('sleepScore')),
     };
     if (!byDate.has(date)) byDate.set(date, []);
     byDate.get(date).push(rec);
@@ -4980,7 +5011,8 @@ function parseGarminCsv(text) {
   // Agrégation par jour → sessions FitTrack
   for (const [date, recs] of byDate) {
     const values = {};
-    // FC de repos = Resting HR si disponible, sinon min des FC min de la journée
+    // FC de repos = Resting HR si disponible, sinon min des FC min de la journée.
+    // On n'utilise PAS avgHr : la FC moyenne d'une activité n'est pas une FC de repos.
     const restingHrs = recs.map(r => r.restingHr).filter(v => v != null);
     const minHrs = recs.map(r => r.minHr).filter(v => v != null);
     const restHr = restingHrs.length
@@ -4988,19 +5020,29 @@ function parseGarminCsv(text) {
       : (minHrs.length ? Math.round(Math.min(...minHrs)) : null);
     if (restHr != null && restHr >= 25 && restHr <= 120) values.fc = restHr;
 
-    // Sommeil : durée en heures (si colonne sommeil présente)
+    // Sommeil : durée en heures. Garmin exporte parfois en secondes (ex. 27000 = 7,5 h)
+    // ou au format h:mm:ss (parsé en minutes par parseGarminNumber, ex. 450 = 7,5 h).
     const sleepRecs = recs.filter(r => r.sleepHours != null && r.sleepHours > 0);
     if (sleepRecs.length) {
-      const totalSleep = sleepRecs.reduce((s, r) => s + r.sleepHours, 0);
-      values.sleep_hours = Math.round(totalSleep * 10) / 10;
-      // Score de sommeil estimé depuis la durée seule (pondération partielle :
-      // durée = 30 % du poids total → score = itemScore × 100/30 normalisé)
-      // On stocke un score provisoire basé sur la durée (sera affiné si montre
-      // fournit aussi qualité/latence dans un futur format).
-      const q = SLEEP_QUESTIONS.find(x => x.id === 'hours');
-      // Score provisoire basé sur la durée seule (item 0–100, pondération 30 %).
-      // Un import ultérieur avec qualité/latence remplacera cette valeur.
-      values.sleep_score = Math.round(sleepItemScore(q, totalSleep));
+      let totalSleep = sleepRecs.reduce((s, r) => {
+        let h = r.sleepHours;
+        if (h > 1440) h = h / 3600;       // probablement des secondes (ex. 27000 s = 7,5 h)
+        else if (h > 24) h = h / 60;      // probablement des minutes (ex. 450 min = 7,5 h)
+        // sinon : déjà en heures (ex. 7.5)
+        return s + h;
+      }, 0);
+      totalSleep = Math.round(totalSleep * 10) / 10;
+      values.sleep_hours = totalSleep;
+
+      // Score de sommeil : priorité au score fourni par la montre, sinon estimation
+      // provisoire depuis la durée seule (item « hours », pondération 30 %).
+      const sleepScores = recs.map(r => r.sleepScore).filter(v => v != null && v >= 0 && v <= 100);
+      if (sleepScores.length) {
+        values.sleep_score = Math.round(Math.max(...sleepScores));
+      } else {
+        const q = SLEEP_QUESTIONS.find(x => x.id === 'hours');
+        values.sleep_score = Math.round(sleepItemScore(q, totalSleep));
+      }
     }
 
     // Activité : pas totaux + durée d'effort (modéré si FC avg > 100 ou allure)
@@ -5018,6 +5060,10 @@ function parseGarminCsv(text) {
       } else if (r.durationMin && r.calories) {
         // Sans FC : estimation par calories (~0,1 kcal/min/MET × poids estimé 70 kg)
         metMin += Math.max(0, (r.calories / 7) - 1) * r.durationMin * 0.5;
+      } else if (r.durationMin && r.distanceKm) {
+        // Sans FC ni calories : estimation par distance (course ~1 kcal/km/kg, 70 kg)
+        const kcalEstim = r.distanceKm * 70;
+        metMin += Math.max(0, (kcalEstim / 7) - 1) * r.durationMin * 0.5;
       }
     }
     if (metMin > 0) values.ipaq = Math.round(metMin);
