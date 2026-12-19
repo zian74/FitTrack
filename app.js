@@ -1554,7 +1554,9 @@ const PREDICTIVE = ['fc', 'waist', 'grip', 'stair_pulse', 'balance_open'];
 const SCORE_PTS = { good: 100, mid: 60, low: 25 };
 
 // Score global : les 5 mesures prédictives sont TOUJOURS affichées (même sans valeur,
-// avec un badge « à faire »). Le score /100 n'est calculé que sur celles qui ont une valeur.
+// avec un badge « à faire »). Règle 5/5 : le score /100 n'est calculé QUE lorsque les
+// 5 mesures sont renseignées — sinon score=null et la liste des mesures manquantes est
+// retournée dans `missing` (mêmepattern que la règle 7/7 de l'IFG).
 function computeGlobalScore(profile) {
   const lv = latestValues();
   // Remplace stair_pulse par l'indicateur escalier effectivement disponible (3 méthodes) ;
@@ -1562,6 +1564,7 @@ function computeGlobalScore(profile) {
   const stair = stairIndicator(lv);
   const predictive = PREDICTIVE.map(id => (id === 'stair_pulse' && stair ? stair.id : id));
   const scored = predictive.filter(id => lv[id]);
+  const missing = predictive.filter(id => !lv[id]);
   // Toutes les mesures (avec ou sans valeur) pour l'affichage
   const rows = predictive.map(id => {
     const t = byId(id);
@@ -1578,10 +1581,10 @@ function computeGlobalScore(profile) {
       h('span', { class: `badge ${st}` }, STATUS_LABEL[st])
     );
   });
-  // Pas de valeur du tout → pas de score, mais on affiche quand même les 5 mesures « à faire »
-  if (!scored.length) return { score: null, rows };
+  // Règle 5/5 : pas de score tant que toutes les mesures prédictives ne sont pas renseignées.
+  if (missing.length) return { score: null, rows, missing, filled: scored.length, total: predictive.length };
   const avg = Math.round(scored.reduce((a, id) => a + SCORE_PTS[statusOf(byId(id), lv[id].value, profile)], 0) / scored.length);
-  return { score: avg, rows };
+  return { score: avg, rows, missing: [], filled: scored.length, total: predictive.length };
 }
 
 // Persiste le score global du jour (1 valeur par date, la dernière écrase)
@@ -1709,14 +1712,28 @@ function renderDashboard() {
   const lv = latestValues();
   const scoreEl = $('#score-global-content');
   const result = computeGlobalScore(profile);
-  // Les 5 mesures prédictives sont toujours affichées (badge « à faire » si pas de valeur).
-  // Le score /100 et la barre ne s'affichent que si au moins une valeur existe.
+  // Règle 5/5 : le score /100 et la barre ne s'affichent QUE si les 5 mesures
+  // prédictives sont renseignées. Sinon, message « mesures en attente ».
   const fill = `linear-gradient(to right, var(--bad) 0%, var(--bad) 20%, var(--warn) 20%, var(--warn) 40%, #f9a825 40%, #f9a825 60%, #9e9d24 60%, #9e9d24 80%, var(--ok) 80%, var(--ok) 100%)`;
   if (result.score == null) {
-    scoreEl.replaceChildren(
-      h('p', {}, 'Aucune mesure enregistrée. Commencez par une ', h('b', {}, 'session de test'), ' — voici les 5 mesures du score :'),
-      h('ul', { class: 'list' }, ...nodes(...result.rows))
-    );
+    if (result.filled > 0) {
+      // Partiellement rempli : afficher la progression et les mesures manquantes
+      scoreEl.replaceChildren(
+        h('p', { style: { fontSize: '1.2em', fontWeight: '600', color: 'var(--warn)' } },
+          `⏳ Mesures en attente — ${result.filled}/${result.total} renseignées`
+        ),
+        h('p', { class: 'small' },
+          'Le score global /100 sera calculé lorsque les 5 mesures prédictives seront toutes renseignées. '
+        ),
+        h('ul', { class: 'list' }, ...nodes(...result.rows))
+      );
+    } else {
+      // Aucune mesure : message d'accueil
+      scoreEl.replaceChildren(
+        h('p', {}, 'Aucune mesure enregistrée. Commencez par une ', h('b', {}, 'session de test'), ' — voici les 5 mesures du score :'),
+        h('ul', { class: 'list' }, ...nodes(...result.rows))
+      );
+    }
   } else {
     // Barre de niveau : 5 paliers colorés, le remplissage correspond au score /100
     const pct = Math.max(0, Math.min(100, result.score));
