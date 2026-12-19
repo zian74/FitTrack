@@ -127,4 +127,54 @@ check(window.__statusOf(vo2T, 40, profH) === 'mid', 'VO2max sans âge : 40 -> mi
 check(window.__statusOf(vo2T, 40, profH65) === 'good', 'VO2max à 65 ans : bon ajusté à 39 -> 40 = good');
 check(window.__statusOf(vo2T, 38, profH65) === 'mid', 'VO2max à 65 ans : 38 < bon 39 et ≥ moyen 29 -> mid');
 
+// --- 12. Score global : règle 5/5 (toutes les mesures prédictives requises) ---
+const cgs = window.__computeGlobalScore;
+const PREDICTIVE = window.__PREDICTIVE;
+
+// 12a. Aucune mesure → score null, 0/5 remplies
+window.__store.set('sessions', []);
+let r = cgs(profH);
+check(r.score === null, 'Score global: aucune mesure → score = null');
+check(r.filled === 0 && r.total === 5, `Score global: 0/5 remplies (obtenu: ${r.filled}/${r.total})`);
+check(r.missing.length === 5, `Score global: 5 mesures manquantes (obtenu: ${r.missing.length})`);
+
+// 12b. 1 seule mesure (fc bon = 100 pts) → score TOUJOURS null (règle 5/5)
+window.__store.set('sessions', [
+  { date: '2026-01-01', type: 'rest', values: { fc: 55 } }
+]);
+r = cgs(profH);
+check(r.score === null, 'Score global: 1/5 mesures (fc=55 bon) → score = null (PAS 100/100)');
+check(r.filled === 1 && r.total === 5, `Score global: 1/5 remplies (obtenu: ${r.filled}/${r.total})`);
+check(r.missing.length === 4, `Score global: 4 mesures manquantes (obtenu: ${r.missing.length})`);
+
+// 12c. 4/5 mesures → score toujours null
+window.__store.set('sessions', [
+  { date: '2026-01-01', type: 'rest', values: { fc: 55, waist: 90, balance_open: 45 } },
+  { date: '2026-01-01', type: 'strength', values: { grip: 50 } }
+]);
+r = cgs(profH);
+check(r.score === null, 'Score global: 4/5 mesures → score = null (il manque escalier)');
+check(r.filled === 4 && r.total === 5, `Score global: 4/5 remplies (obtenu: ${r.filled}/${r.total})`);
+check(r.missing.length === 1, `Score global: 1 mesure manquante (obtenu: ${r.missing.length})`);
+
+// 12d. 5/5 mesures → score calculé
+window.__store.set('sessions', [
+  { date: '2026-01-01', type: 'rest', values: { fc: 55, waist: 90, balance_open: 45 } },
+  { date: '2026-01-01', type: 'strength', values: { grip: 50 } },
+  { date: '2026-01-01', type: 'cardio', values: { stair_pulse: 90 } }
+]);
+r = cgs(profH);
+check(r.score !== null, `Score global: 5/5 mesures → score calculé (obtenu: ${r.score})`);
+check(r.filled === 5 && r.total === 5, `Score global: 5/5 remplies (obtenu: ${r.filled}/${r.total})`);
+check(r.missing.length === 0, `Score global: 0 mesure manquante (obtenu: ${r.missing.length})`);
+check(r.score >= 0 && r.score <= 100, `Score global: score dans [0-100] (obtenu: ${r.score})`);
+
+// 12e. Vérification que le score n'est PAS 100 quand une seule mesure bonne existe
+// (c'était le bug : 1 mesure « good » = 100 pts → moyenne = 100/100)
+window.__store.set('sessions', [
+  { date: '2026-01-01', type: 'rest', values: { fc: 50 } } // fc=50 = « good » (≤60)
+]);
+r = cgs(profH);
+check(r.score === null, 'Score global: 1 mesure « good » seule → score = null (bug 100/100 corrigé)');
+
 exit(summary('app.test.js'));
