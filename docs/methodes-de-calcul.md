@@ -143,8 +143,9 @@ pour les autres (dont la chaise murale).
 
 #### 2.3.4 Règle de l'indicateur escalier — `stairIndicator(lv)`
 
-Si plusieurs méthodes escalier coexistent, une seule est retenue (pour ne pas compter
-deux fois la même capacité), par priorité : **escalier pouls à 1 min > indice de Ruffier**.
+Si les tests 13 (escalier) et 14 (Ruffier) coexistent, un seul est retenu pour ne pas
+compter deux fois la même capacité : **celui qui a été documenté le plus récemment**
+(ex-aequo : priorité au test escalier).
 
 ### 2.4 Activité & sédentarité
 

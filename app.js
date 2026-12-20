@@ -1415,7 +1415,8 @@ function valuesForPeriod(periodKey) {
 // ---------- Dimension « Endurance cardio » (IFG) ----------
 // Le Cooper ne sert qu'à produire la VMA / VO2max estimée (jamais retenu brut).
 // On retient la DERNIÈRE VMA/VO2max estimée ou renseignée (par date décroissante,
-// ex-aequo : VMA préférée à VO2max) ; à défaut le test escalier (méthode 1 > 2 > 3).
+// ex-aequo : VMA préférée à VO2max) ; à défaut le test cardio documenté (13 ou 14,
+// le plus récent des deux).
 // Une ancienne saisie ne peut donc plus écraser une estimation Cooper plus récente.
 // Renvoie { id, value } ou null.
 function enduranceIndicator(lv) {
@@ -1440,11 +1441,16 @@ function latestEnduranceEstimate(lv) {
   return { id: cands[0].id, value: cands[0].value };
 }
 
-// Indicateur cardio retenu (priorité : escalier pouls à 1 min > indice de Ruffier)
+// Indicateur cardio retenu pour le score global / l'IFG : parmi le test escalier (13)
+// et l'indice de Ruffier (14), on retient CELUI QUI A ÉTÉ DOCUMENTÉ — le plus récent
+// des deux en cas de documentation conjointe (ex-aequo : priorité au test escalier).
 function stairIndicator(lv) {
-  if (lv.stair_pulse?.value != null) return { id: 'stair_pulse', value: lv.stair_pulse.value };
-  if (lv.ruffier?.value != null) return { id: 'ruffier', value: lv.ruffier.value };
-  return null;
+  const s = lv.stair_pulse?.value != null
+    ? { id: 'stair_pulse', value: lv.stair_pulse.value, date: lv.stair_pulse.date || '' } : null;
+  const r = lv.ruffier?.value != null
+    ? { id: 'ruffier', value: lv.ruffier.value, date: lv.ruffier.date || '' } : null;
+  if (s && r) return s.date >= r.date ? s : r;
+  return s || r || null;
 }
 
 // Tests réellement scorés pour une dimension IFG (endurance = 1 seul indicateur)
@@ -1569,6 +1575,10 @@ function computeGlobalScore(profile) {
   const rows = predictive.map(id => {
     const t = byId(id);
     const entry = lv[id];
+    // Mention du test cardio retenu (13 ou 14) quand l'escalier a été remplacé
+    const cardioNote = (stair && id === stair.id)
+      ? h('span', { class: 'small' }, ` — test ${String(testNum(id)).replace('.', '')} pris en compte`)
+      : null;
     if (!entry) {
       return h('li', {},
         `${t.name} — `,
@@ -1578,7 +1588,8 @@ function computeGlobalScore(profile) {
     const st = statusOf(t, entry.value, profile);
     return h('li', {},
       `${t.name} — ${entry.value} ${t.unit} `,
-      h('span', { class: `badge ${st}` }, STATUS_LABEL[st])
+      h('span', { class: `badge ${st}` }, STATUS_LABEL[st]),
+      cardioNote
     );
   });
   // Règle 5/5 : pas de score tant que toutes les mesures prédictives ne sont pas renseignées.
