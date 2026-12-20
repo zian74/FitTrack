@@ -1575,21 +1575,22 @@ function computeGlobalScore(profile) {
   const rows = predictive.map(id => {
     const t = byId(id);
     const entry = lv[id];
-    // Mention du test cardio retenu (13 ou 14) quand l'escalier a été remplacé
-    const cardioNote = (stair && id === stair.id)
-      ? h('span', { class: 'small' }, ` — test ${String(testNum(id)).replace('.', '')} pris en compte`)
-      : null;
+    // Libellé court : unité entre parenthèses supprimée (déjà affichée avec la valeur),
+    // « Préhension » sans « meilleure main », cardio = « Test escalier » (13) ou « Test Ruffier-Dickson » (14)
+    let label = t.name.replace(/\s*\([^)]*\)\s*$/, '');
+    if (id === 'grip') label = 'Préhension';
+    if (id === 'stair_pulse') label = 'Test escalier';
+    if (id === 'ruffier') label = 'Test Ruffier-Dickson';
     if (!entry) {
       return h('li', {},
-        `${t.name} — `,
+        `${label} — `,
         h('span', { class: 'badge low' }, 'à faire')
       );
     }
     const st = statusOf(t, entry.value, profile);
     return h('li', {},
-      `${t.name} — ${entry.value} ${t.unit} `,
-      h('span', { class: `badge ${st}` }, STATUS_LABEL[st]),
-      cardioNote
+      `${label} — ${entry.value} ${t.unit} `,
+      h('span', { class: `badge ${st}` }, STATUS_LABEL[st])
     );
   });
   // Règle 5/5 : pas de score tant que toutes les mesures prédictives ne sont pas renseignées.
