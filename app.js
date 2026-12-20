@@ -1349,8 +1349,8 @@ function renderRiskSummary() {
 // sur la période glissante (fenêtre calendaire) · all = moyenne de toutes les valeurs.
 const IFG_PERIODS = {
   last:  { label: 'Dernière session', days: null, mode: 'last' },
-  sixmo: { label: '6 mois',           days: 180,  mode: 'avg' },
   month: { label: '1 mois',           days: 30,   mode: 'avg' },
+  sixmo: { label: '6 mois',           days: 180,  mode: 'avg' },
   year:  { label: '1 an',             days: 365,  mode: 'avg' },
   all:   { label: 'Toutes les valeurs', days: null, mode: 'avg' },
 };
