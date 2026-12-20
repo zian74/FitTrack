@@ -187,7 +187,7 @@ input[type="number"] { width: 110px; }
 input[type="checkbox"] { width: auto; }
 input[type="radio"] { width: auto; accent-color: var(--accent); }
 /* Groupe de boutons radio « Période de calcul » (onglet Analyse) */
-.ifg-period-group { gap: 8px; }
+.ifg-period-group { gap: 8px; flex-wrap: nowrap; align-items: center; }
 .ifg-period-title { font-weight: 600; color: var(--accent); }
 .ifg-period-opt {
   display: inline-flex; align-items: center; gap: 5px;

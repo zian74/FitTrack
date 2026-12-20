@@ -676,24 +676,6 @@ const TESTS = [
       ),
       )
      },
-  { id: 'dickson', name: 'Test de Ruffier-Dickson — indice de Dickson (récupération cardiaque)', unit: 'ID', group: 'cardio', rev: true,
-    hint: 'Calculé automatiquement depuis les 3 pouls (P1, P2, P3)',
-    good: 4, mid: 6, max: 20, min: -20,
-    info: () =>
-      h('ul', {},
-      h('li', {},
-        'Même protocole que l\'indice de Ruffier (30 squats en 45 s, pouls P1/P2/P3).',
-      ),
-      h('li', {},
-        h('b', {}, 'Formule'),
-        ' : ID = [(P2 − 70) + 2 × (P3 − P1)] / 10.',
-      ),
-      h('li', {},
-        h('b', {}, 'Interprétation ID'),
-        ' (récupération cardiaque) : < 0 excellent · 0–2 très bon · 2–4 bon · 4–6 moyen · 6–8 faible · 8–10 très faible · > 10 mauvaise.',
-      ),
-    )
-     },
   { id: 'cooper', name: 'Cooper — distance (m, équiv. 12 min)', unit: 'm', group: 'cardio',
     hint: '12 min à allure soutenue, ou 6 min (demi-Cooper)', good: 2400, mid: 2200, max: 5000, min: 200,
     gender: { H: { good: 2400, mid: 2200 }, F: { good: 2000, mid: 1800 } },
@@ -734,6 +716,24 @@ const TESTS = [
         ' ',
       h('li', {},
         'Test maximal : arrêtez en cas de douleur thoracique, essoufflement excessif ou vertiges.',
+      ),
+    )
+     },
+  { id: 'dickson', name: 'Test de Ruffier-Dickson — indice de Dickson (récupération cardiaque)', unit: 'ID', group: 'cardio', rev: true,
+    hint: 'Calculé automatiquement depuis les 3 pouls (P1, P2, P3)',
+    good: 4, mid: 6, max: 20, min: -20,
+    info: () =>
+      h('ul', {},
+      h('li', {},
+        'Même protocole que l\'indice de Ruffier (30 squats en 45 s, pouls P1/P2/P3).',
+      ),
+      h('li', {},
+        h('b', {}, 'Formule'),
+        ' : ID = [(P2 − 70) + 2 × (P3 − P1)] / 10.',
+      ),
+      h('li', {},
+        h('b', {}, 'Interprétation ID'),
+        ' (récupération cardiaque) : < 0 excellent · 0–2 très bon · 2–4 bon · 4–6 moyen · 6–8 faible · 8–10 très faible · > 10 mauvaise.',
       ),
     )
      },
@@ -1345,11 +1345,11 @@ function renderRiskSummary() {
 }
 
 // ---------- Période de calcul de l'IFG (onglet Analyse) ----------
-// last = dernière valeur de chaque test · week/month/year = moyenne des valeurs
+// last = dernière valeur de chaque test · sixmo/month/year/all = moyenne des valeurs
 // sur la période glissante (fenêtre calendaire) · all = moyenne de toutes les valeurs.
 const IFG_PERIODS = {
   last:  { label: 'Dernière session', days: null, mode: 'last' },
-  week:  { label: '1 semaine',        days: 7,    mode: 'avg' },
+  sixmo: { label: '6 mois',           days: 180,  mode: 'avg' },
   month: { label: '1 mois',           days: 30,   mode: 'avg' },
   year:  { label: '1 an',             days: 365,  mode: 'avg' },
   all:   { label: 'Toutes les valeurs', days: null, mode: 'avg' },
