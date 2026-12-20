@@ -185,3 +185,11 @@ r = cgs(profH);
 check(r.score === null, 'Score global: 1 mesure « good » seule → score = null (bug 100/100 corrigé)');
 
 exit(summary('app.test.js'));
+
+// --- 16. Indicateur cardio (score global / IFG) : test 13 OU 14 documenté, le plus récent gagne ---
+check(JSON.stringify(window.eval(`stairIndicator({stair_pulse:{value:95,date:'2026-12-10'}})`)).includes('stair_pulse'),
+  'stairIndicator : test 13 seul documenté -> retenu');
+check(JSON.stringify(window.eval(`stairIndicator({ruffier:{value:4,date:'2026-12-18'}})`)).includes('ruffier'),
+  'stairIndicator : test 14 seul documenté -> retenu');
+check(JSON.stringify(window.eval(`stairIndicator({stair_pulse:{value:95,date:'2026-12-01'},ruffier:{value:4,date:'2026-12-18'}})`)).includes('ruffier'),
+  'stairIndicator : 13 et 14 documentés -> le plus récent (14) retenu');
