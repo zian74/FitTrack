@@ -103,8 +103,8 @@ pour les autres (dont la chaise murale).
 |---|---|---|---|---|---|---|
 | 13 | Test escalier — pouls à 1 min (méthode 1) | bpm | ↓ | ≤ 100 | ≤ 110 | — |
 | 14 | Test de Ruffier-Dickson — indice de Ruffier (IR) | IR | ↓ | ≤ 5 | ≤ 10 | — |
-| 15 | Test de Ruffier-Dickson — indice de Dickson (ID) | ID | ↓ | ≤ 4 | ≤ 6 | — |
-| 16 | Cooper — distance (équiv. 12 min) | m | ↑ | ≥ 2400 | ≥ 2200 | H : 2400/2200 · F : 2000/1800 |
+| 16 | Test de Ruffier-Dickson — indice de Dickson (ID) | ID | ↓ | ≤ 4 | ≤ 6 | — |
+| 15 | Cooper — distance (équiv. 12 min) | m | ↑ | ≥ 2400 | ≥ 2200 | H : 2400/2200 · F : 2000/1800 |
 | 17 | VMA estimée | km/h | ↑ | ≥ 14 | ≥ 12 | H : 14/12 · F : 12/10 |
 | 18 | VO2max estimée | ml/kg/min | ↑ | ≥ 45 | ≥ 35 | H : 45/35 · F : 38/30 |
 
