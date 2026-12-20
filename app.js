@@ -1575,6 +1575,10 @@ function computeGlobalScore(profile) {
   const rows = predictive.map(id => {
     const t = byId(id);
     const entry = lv[id];
+    // Mention du test cardio retenu (13 ou 14) quand l'escalier a été remplacé
+    const cardioNote = (stair && id === stair.id)
+      ? h('span', { class: 'small' }, ` — test ${String(testNum(id)).replace('.', '')} pris en compte`)
+      : null;
     if (!entry) {
       return h('li', {},
         `${t.name} — `,
@@ -1584,7 +1588,8 @@ function computeGlobalScore(profile) {
     const st = statusOf(t, entry.value, profile);
     return h('li', {},
       `${t.name} — ${entry.value} ${t.unit} `,
-      h('span', { class: `badge ${st}` }, STATUS_LABEL[st])
+      h('span', { class: `badge ${st}` }, STATUS_LABEL[st]),
+      cardioNote
     );
   });
   // Règle 5/5 : pas de score tant que toutes les mesures prédictives ne sont pas renseignées.
