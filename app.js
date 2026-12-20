@@ -1581,10 +1581,6 @@ function computeGlobalScore(profile) {
     if (id === 'grip') label = 'Préhension';
     if (id === 'stair_pulse') label = 'Test escalier';
     if (id === 'ruffier') label = 'Test Ruffier-Dickson';
-    // Mention du test cardio retenu (13 ou 14) quand l'escalier a été remplacé
-    const cardioNote = (stair && id === stair.id)
-      ? h('span', { class: 'small' }, ` — test ${String(testNum(id)).replace('.', '')} pris en compte`)
-      : null;
     if (!entry) {
       return h('li', {},
         `${label} — `,
@@ -1594,8 +1590,7 @@ function computeGlobalScore(profile) {
     const st = statusOf(t, entry.value, profile);
     return h('li', {},
       `${label} — ${entry.value} ${t.unit} `,
-      h('span', { class: `badge ${st}` }, STATUS_LABEL[st]),
-      cardioNote
+      h('span', { class: `badge ${st}` }, STATUS_LABEL[st])
     );
   });
   // Règle 5/5 : pas de score tant que toutes les mesures prédictives ne sont pas renseignées.
