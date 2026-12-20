@@ -74,6 +74,13 @@ document.querySelector('nav button[data-view="analysis"]').click();
 const analysisContent = document.getElementById('ifg-content');
 check(analysisContent && analysisContent.textContent.length > 0,
   'onglet analyse rend un contenu (message ou score)');
+const analysisTiles = [...document.querySelectorAll('.analysis-details-grid > .card')];
+const correlationTiles = ['ifg-scatter', 'ifg-nutrition-scatter', 'ifg-sleep-scatter']
+  .map(id => document.getElementById(id).closest('.card'));
+const firstCorrelationIndex = analysisTiles.indexOf(correlationTiles[0]);
+check(firstCorrelationIndex >= 0 && correlationTiles.every((tile, index) =>
+  analysisTiles.indexOf(tile) === firstCorrelationIndex + index),
+  'tuiles de corrélation ordonnées : Activité, Alimentation, Sommeil');
 
 // --- 7. Onboarding : se lance au premier démarrage ---
 // (store vide au chargement -> onboarding visible)

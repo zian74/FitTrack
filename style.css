@@ -334,6 +334,32 @@ tr:nth-child(even) td { background: var(--surface-alt); }
 #reference-table th:not(:first-child),
 #reference-table td:not(:first-child) { text-align: right; white-space: nowrap; padding-left: 16px; }
 
+@media (min-width: 641px) and (max-width: 1024px) {
+  .analysis-details-grid { grid-template-columns: 1fr; }
+  #last-comparison .last3-table,
+  #last-comparison-session .last3-table,
+  #reference-table table { table-layout: fixed; font-size: .8em; }
+  #last-comparison .last3-table th,
+  #last-comparison .last3-table td,
+  #last-comparison-session .last3-table th,
+  #last-comparison-session .last3-table td {
+    padding: 6px 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #last-comparison .last3-table th:first-child,
+  #last-comparison-session .last3-table th:first-child { width: 34%; }
+  #reference-table th:first-child,
+  #reference-table td:first-child,
+  #reference-table th:not(:first-child),
+  #reference-table td:not(:first-child) {
+    padding: 6px 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #reference-table th:first-child { width: 40%; }
+}
+
 /* Bouton crayon d'édition dans les tableaux */
 .edit-btn {
   background: none; border: none; cursor: pointer;
