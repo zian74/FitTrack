@@ -1130,6 +1130,16 @@ function nutritionLevel(score) {
 }
 
 const byId = id => TESTS.find(t => t.id === id);
+const TILE_TEST_NAMES = {
+  pushups: 'Pompes sur les genoux (/1min)',
+  wall_sit: 'Chaise murale (s)',
+  stair_pulse: 'Test escalier (bpm)',
+  ruffier: 'Indice de Ruffier',
+  cooper: 'Cooper (m)',
+  dickson: 'Indice de Dickson',
+  ipaq: 'IPAQ court',
+};
+const tileTestName = id => TILE_TEST_NAMES[id] || byId(id)?.name || id;
 // Numéro du test dans l'ordre de réalisation (1-based), ex. « 1. FC de repos (bpm) »
 const testNum = id => {
   const i = TESTS.findIndex(t => t.id === id);
@@ -1850,6 +1860,7 @@ function renderLastSession() {
   const bodyRows = [];
   for (const id of ids) {
     const t = byId(id) || { id, name: id, unit: '' }; // repli pour les anciens tests retirés (ex. squat « chair »)
+    const displayName = tileTestName(id);
     // valeur d'une colonne = celle de la session qui contient ce test (la plus récente si plusieurs)
     const valOf = c => {
       for (const s of c.sessions) if (s.values?.[id] != null && s.values[id] !== '') return s;
@@ -1905,7 +1916,7 @@ function renderLastSession() {
         h('button', {
           class: 'edit-btn',
           title: 'Corriger cette mesure',
-          'aria-label': `Corriger la mesure ${t.name} du ${frDate(s.date)}`,
+          'aria-label': `Corriger la mesure ${displayName} du ${frDate(s.date)}`,
           dataset: { editId: s.id || '', editDate: s.date, editTest: id },
         }, '✏️')
       );
@@ -1914,7 +1925,7 @@ function renderLastSession() {
     bodyRows.push(h('tr', {},
       h('th', { scope: 'row', class: 'test-name' },
         h('span', { class: 'test-num' }, testNum(id)),
-        t.name
+        displayName
       ),
       valueCell(cur, curS, frDate(cols[0].date), true),
       valueCell(prv, prvS, cols[1] ? frDate(cols[1].date) : 'Session précédente'),
@@ -5574,7 +5585,7 @@ function renderReferenceTable() {
     if (t.good == null || t.id === 'vma' || t.id === 'vo2max') continue; // rendus plus bas (avec valeur courante)
     const { good, mid, rev } = thresholds(t, profile);
     rows.push(h('tr', {},
-      h('th', { scope: 'row' }, h('span', { class: 'test-num' }, testNum(t.id)), t.name),
+      h('th', { scope: 'row' }, h('span', { class: 'test-num' }, testNum(t.id)), tileTestName(t.id)),
       h('td', { 'data-label': 'Bon' }, `${rev ? '≤ ' : '≥ '}${good}`),
       h('td', { 'data-label': 'Moyen' }, `${rev ? '≤ ' : '≥ '}${mid}`),
       h('td', { 'data-label': 'Faible' }, `${rev ? '> ' : '< '}${mid} ${t.unit}`)
