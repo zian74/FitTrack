@@ -1141,10 +1141,14 @@ const TILE_TEST_NAMES = {
 };
 const tileTestName = id => TILE_TEST_NAMES[id] || byId(id)?.name || id;
 const TEST_NUMBER_OVERRIDES = { cooper: 16, dickson: 15 };
+const displayTestNumber = id => {
+  const i = TESTS.findIndex(t => t.id === id);
+  return i >= 0 ? TEST_NUMBER_OVERRIDES[id] ?? i + 1 : -1;
+};
 // Numéro affiché du test, avec exceptions explicites pour Cooper et Dickson
 const testNum = id => {
-  const i = TESTS.findIndex(t => t.id === id);
-  return i >= 0 ? `${TEST_NUMBER_OVERRIDES[id] ?? i + 1}. ` : '';
+  const number = displayTestNumber(id);
+  return number >= 0 ? `${number}. ` : '';
 };
 const GROUP_LABELS = { rest: 'Repos & mobilité', strength: 'Force', cardio: 'Cardio', activity: 'Activité & sédentarité', sleep: 'Sommeil & récupération', nutrition: 'Alimentation' };
 // Groups présents par type de session
@@ -1839,12 +1843,12 @@ function renderLastSession() {
     col.sessions.push(s);
   }
   const cols = byDate.slice(0, 2); // les 2 dates les plus récentes
-  // tous les tests présents dans ces colonnes, triés dans l'ordre de TESTS
+  // tous les tests présents dans ces colonnes, triés selon leur numéro affiché
   const ids = [];
   for (const c of cols) for (const s of c.sessions) for (const id of Object.keys(s.values || {})) {
     if (s.values[id] != null && s.values[id] !== '' && !ids.includes(id)) ids.push(id);
   }
-  ids.sort((a, b) => TESTS.findIndex(t => t.id === a) - TESTS.findIndex(t => t.id === b));
+  ids.sort((a, b) => displayTestNumber(a) - displayTestNumber(b));
 
   // En-tête : Test | <date + bouton supprimer> × colonnes | Δ
   const headerCells = cols.map(c => h('th', { scope: 'col' },
@@ -5585,7 +5589,7 @@ function renderReferenceTable() {
   for (const t of TESTS) {
     if (t.good == null || t.id === 'vma' || t.id === 'vo2max') continue; // rendus plus bas (avec valeur courante)
     const { good, mid, rev } = thresholds(t, profile);
-    rows.push(h('tr', {},
+    rows.push(h('tr', { dataset: { testId: t.id } },
       h('th', { scope: 'row' }, h('span', { class: 'test-num' }, testNum(t.id)), tileTestName(t.id)),
       h('td', { 'data-label': 'Bon' }, `${rev ? '≤ ' : '≥ '}${good}`),
       h('td', { 'data-label': 'Moyen' }, `${rev ? '≤ ' : '≥ '}${mid}`),
@@ -5603,14 +5607,16 @@ function renderReferenceTable() {
     const curSpan = cur != null
       ? h('span', { class: 'small' }, '(vous : ', h('b', {}, fmt1(cur)), ` ${t.unit}${src})`)
       : h('span', { class: 'small' }, '(aucune estimation)');
-    rows.push(h('tr', {},
+    rows.push(h('tr', { dataset: { testId: id } },
       h('th', { scope: 'row' }, h('span', { class: 'test-num' }, testNum(id)), t.name, ' ', curSpan),
       h('td', { 'data-label': 'Bon' }, `≥ ${good}`),
       h('td', { 'data-label': 'Moyen' }, `≥ ${mid}`),
       h('td', { 'data-label': 'Faible' }, `< ${mid} ${t.unit}`)
     ));
   }
-  $('#reference-table').replaceChildren(h('table', { class: 'mobile-card-table' }, ...rows));
+  const [caption, header, ...bodyRows] = rows;
+  bodyRows.sort((a, b) => displayTestNumber(a.dataset.testId) - displayTestNumber(b.dataset.testId));
+  $('#reference-table').replaceChildren(h('table', { class: 'mobile-card-table' }, caption, header, ...bodyRows));
 }
 
 $('#wipe-data').addEventListener('click', async () => {
