@@ -1871,14 +1871,15 @@ function renderLastSession() {
       const cls = d === 0 ? 'muted'
         : (t.id === 'weight' ? weightDeltaClass(cur, prv)
         : (t.rev ? (d < 0 ? 'up' : 'down') : (d > 0 ? 'up' : 'down')));
-      deltaTd = h('td', { class: `num ${cls}` }, `${sign}${Math.round(d * 10) / 10}`);
+      deltaTd = h('td', { class: `num ${cls}`, 'data-label': 'Évolution' }, `${sign}${Math.round(d * 10) / 10}`);
     } else {
-      deltaTd = h('td', { class: 'num muted' }, '—');
+      deltaTd = h('td', { class: 'num muted', 'data-label': 'Évolution' }, '—');
     }
 
     // IPAQ/sommeil/nutrition : la valeur est complétée du badge de niveau
-    const valueCell = (v, s) => {
-      if (v == null || v === '') return h('td', { class: 'num muted' }, '—');
+    const valueCell = (v, s, label, current = false) => {
+      const cellClass = `num${current ? ' current-value' : ''}`;
+      if (v == null || v === '') return h('td', { class: `${cellClass} muted`, 'data-label': label }, '—');
       let badge = null;
       if (id === 'ipaq') {
         const lv = ipaqLevel(v);
@@ -1896,7 +1897,7 @@ function renderLastSession() {
         const st = statusOf(t, v, getProfile());
         badge = st ? h('span', { class: `badge ${st}` }, STATUS_LABEL[st]) : null;
       }
-      return h('td', { class: 'num' },
+      return h('td', { class: cellClass, 'data-label': label },
         String(v),
         badge ? ' ' : null,
         badge,
@@ -1915,14 +1916,14 @@ function renderLastSession() {
         h('span', { class: 'test-num' }, testNum(id)),
         t.name
       ),
-      valueCell(cur, curS),
-      valueCell(prv, prvS),
+      valueCell(cur, curS, frDate(cols[0].date), true),
+      valueCell(prv, prvS, cols[1] ? frDate(cols[1].date) : 'Session précédente'),
       deltaTd
     ));
   }
 
   // Construit une table indépendante par conteneur (un nœud DOM n'a qu'un seul parent : deep clone)
-  const build = () => h('table', { class: 'last3-table' },
+  const build = () => h('table', { class: 'last3-table mobile-card-table' },
     h('caption', { class: 'sr-only', text: 'Comparaison des deux dernières dates de mesure' }),
     thead, ...nodes(...bodyRows));
   targets.forEach(el => el.replaceChildren(build().cloneNode(true)));
@@ -4340,13 +4341,14 @@ function renderIfgTrends(profile) {
     else if (r > p + 2) trend = h('td', { class: 'up', text: '▲ en hausse' });
     else if (r < p - 2) trend = h('td', { class: 'down', text: '▼ en baisse' });
     else trend = h('td', { class: 'muted', text: '= stable' });
+    trend.dataset.label = 'Tendance';
     rows.push(h('tr', {},
       h('th', { scope: 'row' }, `${d.icon} ${d.label}`),
-      h('td', {}, h('b', {}, r != null ? String(r) : '—')),
-      h('td', {}, p != null ? String(p) : '—'),
+      h('td', { 'data-label': 'Score moyen (30 j)' }, h('b', {}, r != null ? String(r) : '—')),
+      h('td', { 'data-label': 'Avant' }, p != null ? String(p) : '—'),
       trend));
   }
-  $('#ifg-trends').replaceChildren(h('table', {}, ...nodes(...rows)));
+  $('#ifg-trends').replaceChildren(h('table', { class: 'mobile-card-table' }, ...nodes(...rows)));
 }
 
 // Nuage de points : IPAQ (X) ↔ IFG au moment de la mesure (Y)
@@ -5573,9 +5575,9 @@ function renderReferenceTable() {
     const { good, mid, rev } = thresholds(t, profile);
     rows.push(h('tr', {},
       h('th', { scope: 'row' }, h('span', { class: 'test-num' }, testNum(t.id)), t.name),
-      h('td', {}, `${rev ? '≤ ' : '≥ '}${good}`),
-      h('td', {}, `${rev ? '≤ ' : '≥ '}${mid}`),
-      h('td', {}, `${rev ? '> ' : '< '}${mid} ${t.unit}`)
+      h('td', { 'data-label': 'Bon' }, `${rev ? '≤ ' : '≥ '}${good}`),
+      h('td', { 'data-label': 'Moyen' }, `${rev ? '≤ ' : '≥ '}${mid}`),
+      h('td', { 'data-label': 'Faible' }, `${rev ? '> ' : '< '}${mid} ${t.unit}`)
     ));
   }
   // Indicateurs dérivés VMA / VO2max : repères avec la dernière valeur connue
@@ -5591,12 +5593,12 @@ function renderReferenceTable() {
       : h('span', { class: 'small' }, '(aucune estimation)');
     rows.push(h('tr', {},
       h('th', { scope: 'row' }, h('span', { class: 'test-num' }, testNum(id)), t.name, ' ', curSpan),
-      h('td', {}, `≥ ${good}`),
-      h('td', {}, `≥ ${mid}`),
-      h('td', {}, `< ${mid} ${t.unit}`)
+      h('td', { 'data-label': 'Bon' }, `≥ ${good}`),
+      h('td', { 'data-label': 'Moyen' }, `≥ ${mid}`),
+      h('td', { 'data-label': 'Faible' }, `< ${mid} ${t.unit}`)
     ));
   }
-  $('#reference-table').replaceChildren(h('table', {}, ...rows));
+  $('#reference-table').replaceChildren(h('table', { class: 'mobile-card-table' }, ...rows));
 }
 
 $('#wipe-data').addEventListener('click', async () => {
