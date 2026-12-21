@@ -1554,6 +1554,9 @@ function showView(name) {
   $$('nav button').find?.(x => x.dataset.view === name)?.click?.();
 }
 
+// Bouton du bandeau « Créez d'abord votre profil » -> onglet Profil
+$('#no-profile-btn').addEventListener('click', () => showView('profile'));
+
 // ---------- Score global ----------
 // Score /100 : moyenne des statuts des 5 tests prédictifs (ordre fixe : FC, taille, préhension, escalier, équilibre)
 const PREDICTIVE = ['fc', 'waist', 'grip', 'stair_pulse', 'balance_open'];
