@@ -1140,10 +1140,11 @@ const TILE_TEST_NAMES = {
   ipaq: 'IPAQ court',
 };
 const tileTestName = id => TILE_TEST_NAMES[id] || byId(id)?.name || id;
-// Numéro du test dans l'ordre de réalisation (1-based), ex. « 1. FC de repos (bpm) »
+const TEST_NUMBER_OVERRIDES = { cooper: 16, dickson: 15 };
+// Numéro affiché du test, avec exceptions explicites pour Cooper et Dickson
 const testNum = id => {
   const i = TESTS.findIndex(t => t.id === id);
-  return i >= 0 ? `${i + 1}. ` : '';
+  return i >= 0 ? `${TEST_NUMBER_OVERRIDES[id] ?? i + 1}. ` : '';
 };
 const GROUP_LABELS = { rest: 'Repos & mobilité', strength: 'Force', cardio: 'Cardio', activity: 'Activité & sédentarité', sleep: 'Sommeil & récupération', nutrition: 'Alimentation' };
 // Groups présents par type de session
