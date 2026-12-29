@@ -1139,11 +1139,24 @@ const TILE_TEST_NAMES = {
   dickson: 'Indice de Dickson',
   ipaq: 'IPAQ court',
 };
-const tileTestName = id => TILE_TEST_NAMES[id] || byId(id)?.name || id;
+const LEGACY_TILE_TESTS = {
+  chair: {
+    id: 'chair', name: 'Squat poids du corps (/1min)', unit: 'rép.', number: 12,
+    good: 54, mid: 23, max: 200, min: 0,
+    gender: { H: { good: 54, mid: 23 }, F: { good: 38, mid: 12 } }
+  },
+  stair_4floors: {
+    id: 'stair_4floors', name: 'Test escalier — 4 étages (s)', unit: 's', number: 15,
+    rev: true, good: 45, mid: 60, max: 300, min: 5
+  }
+};
+const tileTestById = id => byId(id) || LEGACY_TILE_TESTS[id];
+const tileTestName = id => TILE_TEST_NAMES[id] || tileTestById(id)?.name || id;
 const TEST_NUMBER_OVERRIDES = { cooper: 16, dickson: 15 };
 const displayTestNumber = id => {
   const i = TESTS.findIndex(t => t.id === id);
-  return i >= 0 ? TEST_NUMBER_OVERRIDES[id] ?? i + 1 : -1;
+  if (i >= 0) return TEST_NUMBER_OVERRIDES[id] ?? i + 1;
+  return LEGACY_TILE_TESTS[id]?.number ?? -1;
 };
 // Numéro affiché du test, avec exceptions explicites pour Cooper et Dickson
 const testNum = id => {
@@ -1864,7 +1877,7 @@ function renderLastSession() {
 
   const bodyRows = [];
   for (const id of ids) {
-    const t = byId(id) || { id, name: id, unit: '' }; // repli pour les anciens tests retirés (ex. squat « chair »)
+    const t = tileTestById(id) || { id, name: id, unit: '' }; // repli pour les anciens tests retirés (ex. squat « chair »)
     const displayName = tileTestName(id);
     // valeur d'une colonne = celle de la session qui contient ce test (la plus récente si plusieurs)
     const valOf = c => {
@@ -1999,9 +2012,9 @@ function findSession(ctx, sessions) {
 }
 
 function openEditModal(ctx) {
-  const t = byId(ctx.testId);
+  const t = tileTestById(ctx.testId);
   const session = findSession(ctx);
-  if (!session || session.values[ctx.testId] == null) return;
+  if (!t || !session || session.values[ctx.testId] == null) return;
   editCtx = { id: session.id, date: session.date, testId: ctx.testId };
   $('#edit-title').textContent = `${t.name}`;
   const dateFr = session.date.split('-').reverse().join('/');
@@ -2031,7 +2044,7 @@ document.addEventListener('click', e => {
 
 $('#edit-save').addEventListener('click', () => {
   if (!editCtx) return;
-  const t = byId(editCtx.testId);
+  const t = tileTestById(editCtx.testId);
   const raw = $('#edit-value').value.trim().replace(',', '.');
   const num = parseFloat(raw);
   if (raw === '' || isNaN(num)) { toast('Valeur invalide.', 'err'); return; }
